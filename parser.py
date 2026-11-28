@@ -10,9 +10,7 @@ STREET = "мікр. Сонячний"
 HOUSE = "43"
 URL = "https://www.dtek-dnem.com.ua/ua/shutdowns"
 STATE_FILE = "schedule.json"
-
-# Топик берем из переменной окружения GitHub Secrets (или впиши свой для локального теста)
-NTFY_TOPIC = os.environ.get("NTFY_TOPIC", "dtek-kr-sonyachny43-9821")
+NTFY_TOPIC = os.environ.get("NTFY_TOPIC", "")
 
 
 def send_ntfy(title: str, message: str, priority: str = "high"):
@@ -34,7 +32,7 @@ def send_ntfy(title: str, message: str, priority: str = "high"):
         print(f"Пуш отправлен в ntfy.sh (статус: {resp.status})")
 
 
-def format_summary(house_info: dict, preset: dict) -> str:
+def format_summary(house_info: dict, fact: dict, preset: dict) -> str:
     lines = []
     sub_type = house_info.get("sub_type", "")
     start_date = house_info.get("start_date", "")
@@ -42,7 +40,7 @@ def format_summary(house_info: dict, preset: dict) -> str:
     groups = house_info.get("sub_type_reason", [])
 
     if sub_type:
-        lines.append(f"Статус: {sub_type}")
+        lines.append(f"Авария/статус: {sub_type}")
         if start_date or end_date:
             lines.append(f"Период: {start_date} — {end_date}")
     else:
@@ -52,21 +50,23 @@ def format_summary(house_info: dict, preset: dict) -> str:
         group_code = groups[0]
         lines.append(f"Очередь: {group_code}")
 
-        # Пытаемся вытащить часы отключения на сегодня из preset
-        data_map = preset.get("data", {})
+        fact_data = fact.get("data", {})
+        today_ts = str(fact.get("today", ""))
         time_zones = preset.get("time_zone", {})
-        if data_map and group_code in data_map:
-            first_day_ts = sorted(data_map[group_code].keys())[0]
-            hours_map = data_map[group_code][first_day_ts]
+        time_types = preset.get("time_type", {})
+
+        day_hours = fact_data.get(today_ts, {}).get(group_code, {})
+        if day_hours:
             off_hours = []
-            for h_idx, status in sorted(hours_map.items(), key=lambda x: int(x[0])):
-                if status in ("no", "maybe", "first", "second"):
+            for h_idx, status in sorted(day_hours.items(), key=lambda x: int(x[0])):
+                if status != "yes":
                     slot = time_zones.get(str(h_idx), [f"{h_idx}:00"])[0]
-                    off_hours.append(f"{slot} ({status})")
+                    label = time_types.get(status, status)
+                    off_hours.append(f"{slot} ({label})")
             if off_hours:
-                lines.append("Слоты без света (сегодня): " + ", ".join(off_hours))
+                lines.append("Отключения сегодня:\n• " + "\n• ".join(off_hours))
             else:
-                lines.append("Сегодня по графику без отключений.")
+                lines.append("Сегодня по графику свет весь день.")
 
     return "\n".join(lines)
 
@@ -121,13 +121,26 @@ async def fetch_dtek_schedule():
         if not house_info:
             raise RuntimeError(f"Дом {HOUSE} не найден в ответе ДТЭК.")
 
+        fact = response_data.get("fact", {})
         preset = response_data.get("preset", {})
+        group_code = (house_info.get("sub_type_reason") or ["GPV4.1"])[0]
 
-        # Формируем текущее состояние (без метки времени для честного сравнения)
+        # Оставляем в fact только данные нашей очереди, чтобы файл был компактным
+        filtered_fact_data = {
+            ts: {group_code: groups[group_code]}
+            for ts, groups in fact.get("data", {}).items()
+            if group_code in groups
+        }
+        compact_fact = {
+            "today": fact.get("today"),
+            "update": fact.get("update"),
+            "data": filtered_fact_data
+        }
+
         current_payload = {
             "address": f"{CITY}, {STREET}, {HOUSE}",
             "house_data": house_info,
-            "preset_data": preset.get("data", {})
+            "fact_data": filtered_fact_data
         }
 
         old_payload = None
@@ -137,22 +150,28 @@ async def fetch_dtek_schedule():
                 old_payload = {
                     "address": saved.get("address"),
                     "house_data": saved.get("house_data"),
-                    "preset_data": saved.get("preset", {}).get("data", {})
+                    "fact_data": saved.get("fact", {}).get("data", {})
                 }
 
-        # Сохраняем полный актуальный файл
         full_result = {
             "updated_at": datetime.now().isoformat(),
             "address": f"{CITY}, {STREET}, {HOUSE}",
             "house_data": house_info,
-            "preset": preset
+            "fact": compact_fact,
+            "preset": {
+                "days": preset.get("days", {}),
+                "days_mini": preset.get("days_mini", {}),
+                "sch_names": preset.get("sch_names", {}),
+                "time_zone": preset.get("time_zone", {}),
+                "time_type": preset.get("time_type", {})
+            }
         }
         with open(STATE_FILE, "w", encoding="utf-8") as f:
             json.dump(full_result, f, ensure_ascii=False, indent=2)
 
         if old_payload != current_payload:
-            print("Обнаружены изменения в графике! Отправляю уведомление...")
-            summary_text = format_summary(house_info, preset)
+            print("Обнаружены изменения в фактическом графике! Отправляю уведомление...")
+            summary_text = format_summary(house_info, compact_fact, preset)
             send_ntfy(
                 title="ДТЭК: Обновление по Сонячному 43",
                 message=summary_text
