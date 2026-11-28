@@ -110,11 +110,6 @@ def find_next_outage(fact_data: dict, today_ts_str: str, group_code: str, now_ky
     if not keys:
         return None
 
-    base_ts = int(today_ts_str) if today_ts_str in fact_data else int(keys[0])
-    base_midnight = datetime.fromtimestamp(base_ts, tz=KYIV_TZ).replace(
-        hour=0, minute=0, second=0, microsecond=0
-    )
-
     timeline = []
     for k in keys:
         day_start = datetime.fromtimestamp(int(k), tz=KYIV_TZ).replace(
@@ -137,6 +132,9 @@ def find_next_outage(fact_data: dict, today_ts_str: str, group_code: str, now_ky
 
 
 async def fetch_dtek_schedule():
+    now_kyiv = datetime.now(KYIV_TZ)
+    checked_iso = now_kyiv.isoformat()
+
     async with async_playwright() as p:
         browser = await p.chromium.launch(headless=True)
         context = await browser.new_context(
@@ -149,7 +147,7 @@ async def fetch_dtek_schedule():
         )
         page = await context.new_page()
 
-        print(f"[{datetime.now(KYIV_TZ).strftime('%H:%M:%S')}] Открываю сайт ДТЭК...")
+        print(f"[{now_kyiv.strftime('%H:%M:%S')}] Открываю сайт ДТЭК...")
         await page.goto(URL, wait_until="networkidle", timeout=60000)
 
         csrf_token = await page.get_attribute('meta[name="csrf-token"]', "content")
@@ -201,8 +199,6 @@ async def fetch_dtek_schedule():
             "data": filtered_fact_data
         }
 
-        checked_iso = now_kyiv.isoformat()
-
         current_payload = {
             "address": f"{CITY}, {STREET}, {HOUSE}",
             "house_data": house_info,
@@ -221,11 +217,10 @@ async def fetch_dtek_schedule():
                 old_payload = {
                     "address": saved.get("address"),
                     "house_data": saved.get("house_data"),
-                    "fact_data": old_fact_data
+                    "fact_data": old_fact_data,
+                    "checked_at": saved.get("checked_at")
                 }
 
-        # Проверяем, нужно ли отправить напоминание за 20 минут до начала отключения
-        now_kyiv = datetime.now(KYIV_TZ)
         next_outage = find_next_outage(
             filtered_fact_data,
             str(compact_fact.get("today") or ""),
@@ -247,7 +242,7 @@ async def fetch_dtek_schedule():
                 warned_tag = outage_key
 
         full_result = {
-            "updated_at": datetime.now(KYIV_TZ).isoformat(),
+            "updated_at": checked_iso,
             "checked_at": checked_iso,
             "address": f"{CITY}, {STREET}, {HOUSE}",
             "house_data": house_info,
