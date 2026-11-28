@@ -1,0 +1,896 @@
+<!DOCTYPE html>
+<html lang="ru" class="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <meta name="theme-color" content="#09090b" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <title>ДТЭК Монитор — График отключений</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@600;700&display=swap" rel="stylesheet" />
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'sans-serif'],
+            mono: ['JetBrains Mono', 'monospace'],
+          },
+          colors: {
+            surface: '#121215',
+            surfaceHover: '#1a1a1f',
+          }
+        }
+      }
+    };
+  </script>
+  <style>
+    body {
+      background-color: #09090b;
+      color: #f4f4f5;
+      -webkit-tap-highlight-color: transparent;
+      overscroll-behavior-y: contain;
+    }
+    .glass-card {
+      background: rgba(24, 24, 27, 0.72);
+      backdrop-filter: blur(16px);
+      -webkit-backdrop-filter: blur(16px);
+      border: 1px solid rgba(255, 255, 255, 0.08);
+    }
+    .status-glow-on {
+      box-shadow: 0 0 40px -10px rgba(16, 185, 129, 0.25);
+      border-color: rgba(16, 185, 129, 0.3);
+    }
+    .status-glow-off {
+      box-shadow: 0 0 40px -10px rgba(244, 63, 94, 0.28);
+      border-color: rgba(244, 63, 94, 0.35);
+    }
+    .status-glow-warn {
+      box-shadow: 0 0 40px -10px rgba(245, 158, 11, 0.25);
+      border-color: rgba(245, 158, 11, 0.35);
+    }
+    /* Кастомный скроллбар */
+    ::-webkit-scrollbar {
+      width: 4px;
+      height: 4px;
+    }
+    ::-webkit-scrollbar-track {
+      background: transparent;
+    }
+    ::-webkit-scrollbar-thumb {
+      background: rgba(255, 255, 255, 0.15);
+      border-radius: 9999px;
+    }
+  </style>
+</head>
+<body class="min-h-screen flex justify-center selection:bg-emerald-500/30">
+
+  <!-- Основной мобильный контейнер (макс. ширина 480px на десктопе) -->
+  <div class="w-full max-w-[480px] min-h-screen flex flex-col px-4 pt-4 pb-8 relative">
+
+    <!-- Верхняя панель (Top Bar) -->
+    <header class="flex items-start justify-between gap-3 mb-4">
+      <div class="flex-1 min-w-0">
+        <div class="flex items-center gap-2 flex-wrap mb-1">
+          <span id="queue-badge" class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-xs font-semibold bg-zinc-800 text-zinc-200 border border-zinc-700/80">
+            <span class="w-1.5 h-1.5 rounded-full bg-amber-400"></span>
+            Очередь GPV4.1
+          </span>
+          <span id="source-badge" class="inline-flex items-center px-2 py-0.5 rounded-full text-[11px] font-medium bg-indigo-500/15 text-indigo-300 border border-indigo-500/25">
+            Демо-режим
+          </span>
+        </div>
+        <h1 id="address-text" class="text-base font-bold text-zinc-100 truncate">
+          м. Кривий Ріг, мікр. Сонячний, 43
+        </h1>
+        <p id="updated-text" class="text-xs text-zinc-400 mt-0.5">
+          Обновлено: только что
+        </p>
+      </div>
+
+      <!-- Кнопки действий -->
+      <div class="flex items-center gap-2 shrink-0">
+        <button id="refresh-btn" onclick="syncData(true)" title="Обновить данные"
+          class="p-2.5 rounded-2xl glass-card hover:bg-zinc-800/80 active:scale-95 transition-all text-zinc-300 hover:text-white">
+          <svg id="refresh-icon" class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15" />
+          </svg>
+        </button>
+        <button onclick="openSettings()" title="Настройки GitHub"
+          class="p-2.5 rounded-2xl glass-card hover:bg-zinc-800/80 active:scale-95 transition-all text-zinc-300 hover:text-white">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.065 2.572c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.572 1.065c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.065-2.572c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065z" />
+            <path stroke-linecap="round" stroke-linejoin="round" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" />
+          </svg>
+        </button>
+      </div>
+    </header>
+
+    <!-- Баннер аварийного отключения (скрыт, если sub_type пустой) -->
+    <div id="emergency-banner" class="hidden mb-4 p-3.5 rounded-2xl bg-rose-500/15 border border-rose-500/40 text-rose-200">
+      <div class="flex items-start gap-3">
+        <div class="p-2 rounded-xl bg-rose-500/20 text-rose-400 shrink-0 mt-0.5">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z" />
+          </svg>
+        </div>
+        <div class="flex-1 min-w-0">
+          <div class="text-xs font-bold uppercase tracking-wider text-rose-400 mb-0.5">Зафиксировано отключение</div>
+          <p id="emergency-type" class="text-sm font-medium text-white leading-snug"></p>
+          <p id="emergency-period" class="text-xs text-rose-300/90 mt-1 font-mono"></p>
+        </div>
+      </div>
+    </div>
+
+    <!-- Главная карточка статуса и таймера (Hero Status Card) -->
+    <section id="hero-card" class="glass-card status-glow-on rounded-3xl p-5 mb-5 transition-all duration-300">
+      <div class="flex items-center justify-between mb-3">
+        <div class="flex items-center gap-2.5">
+          <span class="relative flex h-3 w-3">
+            <span id="status-ping" class="animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-75"></span>
+            <span id="status-dot" class="relative inline-flex rounded-full h-3 w-3 bg-emerald-500"></span>
+          </span>
+          <span id="status-title" class="text-xs font-extrabold uppercase tracking-wider text-emerald-400">
+            СВЕТ ЕСТЬ
+          </span>
+        </div>
+        <span id="current-slot-badge" class="text-xs font-medium text-zinc-400 bg-zinc-900/80 px-2.5 py-1 rounded-lg border border-zinc-800">
+          20:00 — 21:00
+        </span>
+      </div>
+
+      <!-- Живой таймер обратного отсчета -->
+      <div class="my-2">
+        <div class="text-xs text-zinc-400 mb-1" id="countdown-label">До следующего события:</div>
+        <div id="countdown-timer" class="font-mono text-4xl sm:text-5xl font-bold tracking-tight text-white">
+          01:11:45
+        </div>
+      </div>
+
+      <!-- Подпись следующего события и прогресс-бар -->
+      <div class="mt-4">
+        <div class="flex items-center justify-between text-xs mb-2">
+          <span id="next-event-text" class="font-medium text-zinc-200">Отключение в 22:00</span>
+          <span id="progress-percent" class="font-mono text-zinc-400">68%</span>
+        </div>
+        <div class="w-full h-2 bg-zinc-800/90 rounded-full overflow-hidden p-0.5">
+          <div id="progress-bar" class="h-full rounded-full bg-emerald-500 transition-all duration-500" style="width: 68%"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Переключатель дней ("Сегодня" / "Завтра") и сводка -->
+    <section class="flex-1 flex flex-col">
+      <div class="flex items-center justify-between gap-2 mb-3">
+        <div class="grid grid-cols-2 p-1 rounded-2xl glass-card w-full">
+          <button id="tab-today" onclick="switchDay(0)"
+            class="py-2 px-3 rounded-xl text-xs font-semibold transition-all bg-zinc-800 text-white shadow-sm">
+            Сегодня
+          </button>
+          <button id="tab-tomorrow" onclick="switchDay(1)"
+            class="py-2 px-3 rounded-xl text-xs font-semibold transition-all text-zinc-400 hover:text-zinc-200">
+            Завтра
+          </button>
+        </div>
+      </div>
+
+      <!-- Компактная 24-часовая визуальная шкала (Timeline Strip) -->
+      <div class="glass-card rounded-2xl p-3.5 mb-4">
+        <div class="flex items-center justify-between text-xs text-zinc-400 mb-2.5">
+          <span>24-часовая шкала</span>
+          <span id="day-off-summary" class="font-medium text-zinc-300">Без света: 7 ч.</span>
+        </div>
+        <div id="timeline-strip" class="grid grid-cols-24 gap-[2px] h-7 rounded-lg overflow-hidden bg-zinc-900/90 p-1" style="grid-template-columns: repeat(24, minmax(0, 1fr));">
+          <!-- Генерируется через JS -->
+        </div>
+        <div class="flex justify-between text-[10px] font-mono text-zinc-500 mt-1.5 px-0.5">
+          <span>00:00</span>
+          <span>06:00</span>
+          <span>12:00</span>
+          <span>18:00</span>
+          <span>23:59</span>
+        </div>
+
+        <!-- Легенда статусов ДТЭК -->
+        <div class="flex flex-wrap items-center gap-x-3 gap-y-1.5 mt-3 pt-2.5 border-t border-zinc-800/80 text-[11px] text-zinc-400">
+          <div class="flex items-center gap-1.5">
+            <span class="w-2.5 h-2.5 rounded-sm bg-emerald-500"></span>
+            <span>Есть свет</span>
+          </div>
+          <div class="flex items-center gap-1.5">
+            <span class="w-2.5 h-2.5 rounded-sm bg-rose-500"></span>
+            <span>Нет света</span>
+          </div>
+          <div class="flex items-center gap-1.5">
+            <span class="w-2.5 h-2.5 rounded-sm bg-amber-500"></span>
+            <span>30 мин / Возможно</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- Список интервалов / слотов на выбранный день -->
+      <div class="flex items-center justify-between mb-2 px-1">
+        <h2 class="text-xs font-bold uppercase tracking-wider text-zinc-400">Почасовой график</h2>
+        <span id="selected-date-label" class="text-xs text-zinc-500">28.11.2026</span>
+      </div>
+
+      <div id="slots-container" class="space-y-2 pb-4">
+        <!-- Карточки часов генерируются через JS -->
+      </div>
+    </section>
+
+    <!-- Всплывающее уведомление (Toast) вместо alert() -->
+    <div id="toast" class="fixed bottom-5 left-1/2 -translate-x-1/2 z-50 pointer-events-none opacity-0 transition-all duration-300 translate-y-2">
+      <div id="toast-inner" class="px-4 py-2.5 rounded-2xl bg-zinc-800/95 border border-zinc-700 text-xs font-medium text-white shadow-xl backdrop-blur-md flex items-center gap-2">
+        <span id="toast-dot" class="w-2 h-2 rounded-full bg-emerald-400"></span>
+        <span id="toast-msg">Данные обновлены</span>
+      </div>
+    </div>
+
+  </div>
+
+  <!-- Модальное окно настроек GitHub (Settings Modal) -->
+  <div id="settings-modal" class="fixed inset-0 z-50 hidden items-end sm:items-center justify-center bg-black/75 backdrop-blur-sm p-0 sm:p-4">
+    <div class="w-full max-w-[480px] bg-zinc-900 border-t sm:border border-zinc-800 rounded-t-3xl sm:rounded-3xl p-5 shadow-2xl animate-fade-in">
+      <div class="flex items-center justify-between mb-4">
+        <div>
+          <h3 class="text-base font-bold text-white">Подключение к GitHub</h3>
+          <p class="text-xs text-zinc-400">Чтение актуального schedule.json из репозитория</p>
+        </div>
+        <button onclick="closeSettings()" class="p-2 rounded-xl bg-zinc-800/80 text-zinc-400 hover:text-white">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
+          </svg>
+        </button>
+      </div>
+
+      <div class="space-y-3.5">
+        <div>
+          <label class="block text-xs font-medium text-zinc-300 mb-1">Репозиторий (владелец/имя)</label>
+          <input id="cfg-repo" type="text" placeholder="Samura1ch/dtek-monitor"
+            class="w-full px-3.5 py-2.5 rounded-xl bg-zinc-950 border border-zinc-800 text-sm text-white placeholder-zinc-600 focus:outline-none focus:border-emerald-500" />
+        </div>
+
+        <div class="grid grid-cols-2 gap-3">
+          <div>
+            <label class="block text-xs font-medium text-zinc-300 mb-1">Ветка (Branch)</label>
+            <input id="cfg-branch" type="text" placeholder="main"
+              class="w-full px-3.5 py-2.5 rounded-xl bg-zinc-950 border border-zinc-800 text-sm text-white placeholder-zinc-600 focus:outline-none focus:border-emerald-500" />
+          </div>
+          <div>
+            <label class="block text-xs font-medium text-zinc-300 mb-1">Путь к файлу</label>
+            <input id="cfg-path" type="text" placeholder="schedule.json"
+              class="w-full px-3.5 py-2.5 rounded-xl bg-zinc-950 border border-zinc-800 text-sm text-white placeholder-zinc-600 focus:outline-none focus:border-emerald-500" />
+          </div>
+        </div>
+
+        <div>
+          <div class="flex items-center justify-between mb-1">
+            <label class="text-xs font-medium text-zinc-300">GitHub Personal Access Token</label>
+            <span class="text-[11px] text-zinc-500">Нужен для Private репозитория</span>
+          </div>
+          <input id="cfg-token" type="password" placeholder="ghp_xxxxxxxxxxxxxxxxxxxx"
+            class="w-full px-3.5 py-2.5 rounded-xl bg-zinc-950 border border-zinc-800 text-sm text-white placeholder-zinc-600 focus:outline-none focus:border-emerald-500 font-mono" />
+          <p class="text-[11px] text-zinc-500 mt-1.5 leading-relaxed">
+            Токен хранится только локально в памяти вашего браузера (<code class="text-zinc-400">localStorage</code>). Для приватного репозитория создайте Fine-grained token с правом <b>Contents: Read-only</b>.
+          </p>
+        </div>
+
+        <div class="pt-2 flex flex-col gap-2">
+          <button onclick="saveAndSync()"
+            class="w-full py-3 px-4 rounded-xl bg-emerald-500 hover:bg-emerald-400 active:scale-[0.99] text-zinc-950 font-bold text-sm transition-all shadow-lg shadow-emerald-500/20">
+            Сохранить и синхронизировать
+          </button>
+          <button onclick="loadDemoAndClose()"
+            class="w-full py-2.5 px-4 rounded-xl bg-zinc-800 hover:bg-zinc-700 active:scale-[0.99] text-zinc-200 font-semibold text-xs transition-all">
+            Загрузить демо-данные (GPV4.1)
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    // =========================================================================
+    // 1. КОНФИГУРАЦИЯ И ДЕМО-ДАННЫЕ В ТОЧНОМ ФОРМАТЕ ДТЭК (schedule.json)
+    // =========================================================================
+    const STORAGE_KEYS = {
+      CONFIG: 'dtek_monitor_cfg_v1',
+      DATA: 'dtek_monitor_data_v1'
+    };
+
+    const DEFAULT_CONFIG = {
+      repo: 'Samura1ch/dtek-monitor',
+      branch: 'main',
+      path: 'schedule.json',
+      token: ''
+    };
+
+    // Генерация реалистичных демо-данных под структуру DTEK (GPV4.1)
+    function createDemoSchedule() {
+      const now = new Date();
+      const todayStart = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+      const tomorrowStart = new Date(todayStart.getTime() + 86400000);
+
+      const todayTs = Math.floor(todayStart.getTime() / 1000).toString();
+      const tomorrowTs = Math.floor(tomorrowStart.getTime() / 1000).toString();
+
+      const timeZone = {};
+      for (let h = 0; h < 24; h++) {
+        const startStr = String(h).padStart(2, '0') + ':00';
+        const endStr = String(h + 1).padStart(2, '0') + ':00';
+        timeZone[String(h + 1)] = [`${startStr}-${endStr}`, startStr, endStr];
+      }
+
+      // Реалистичный график стабилизационных отключений для GPV4.1
+      const todayHours = {
+        "1": "yes", "2": "yes", "3": "no", "4": "no", "5": "no", "6": "first",
+        "7": "yes", "8": "yes", "9": "yes", "10": "maybe", "11": "no", "12": "no",
+        "13": "no", "14": "yes", "15": "yes", "16": "yes", "17": "second", "18": "no",
+        "19": "no", "20": "yes", "21": "yes", "22": "no", "23": "no", "24": "yes"
+      };
+
+      const tomorrowHours = {
+        "1": "yes", "2": "no", "3": "no", "4": "no", "5": "yes", "6": "yes",
+        "7": "yes", "8": "first", "9": "no", "10": "no", "11": "yes", "12": "yes",
+        "13": "maybe", "14": "yes", "15": "no", "16": "no", "17": "no", "18": "yes",
+        "19": "yes", "20": "yes", "21": "second", "22": "no", "23": "no", "24": "yes"
+      };
+
+      return {
+        updated_at: now.toISOString(),
+        address: "м. Кривий Ріг, мікр. Сонячний, 43",
+        house_data: {
+          sub_type: "",
+          start_date: "",
+          end_date: "",
+          type: "",
+          sub_type_reason: ["GPV4.1"],
+          voluntarily: null,
+          cek: null
+        },
+        preset: {
+          time_zone: timeZone,
+          data: {
+            "GPV4.1": {
+              [todayTs]: todayHours,
+              [tomorrowTs]: tomorrowHours
+            }
+          }
+        },
+        _isDemo: true
+      };
+    }
+
+    // Состояние приложения
+    let appConfig = { ...DEFAULT_CONFIG };
+    let scheduleData = null;
+    let selectedDayIdx = 0; // 0 = Сегодня, 1 = Завтра
+    let timerInterval = null;
+
+    // =========================================================================
+    // 2. ИНИЦИАЛИЗАЦИЯ И ХРАНИЛИЩЕ
+    // =========================================================================
+    function initApp() {
+      try {
+        const savedCfg = localStorage.getItem(STORAGE_KEYS.CONFIG);
+        if (savedCfg) {
+          appConfig = { ...DEFAULT_CONFIG, ...JSON.parse(savedCfg) };
+        }
+      } catch (e) {
+        console.warn('Ошибка чтения конфигурации:', e);
+      }
+
+      try {
+        const savedData = localStorage.getItem(STORAGE_KEYS.DATA);
+        if (savedData) {
+          scheduleData = JSON.parse(savedData);
+        }
+      } catch (e) {
+        console.warn('Ошибка чтения кэша данных:', e);
+      }
+
+      if (!scheduleData) {
+        scheduleData = createDemoSchedule();
+      }
+
+      renderAll();
+      startLiveTimer();
+
+      // Если настроен репозиторий и токен (или публичный репо), пробуем тихо синхронизироваться
+      if (appConfig.token) {
+        syncData(false);
+      }
+    }
+
+    // =========================================================================
+    // 3. СИНХРОНИЗАЦИЯ С GITHUB REST API
+    // =========================================================================
+    async function syncData(showFeedback = true) {
+      const refreshIcon = document.getElementById('refresh-icon');
+      refreshIcon.classList.add('animate-spin');
+
+      try {
+        const repo = (appConfig.repo || '').trim();
+        const branch = (appConfig.branch || 'main').trim();
+        const path = (appConfig.path || 'schedule.json').trim();
+        const token = (appConfig.token || '').trim();
+
+        if (!repo) {
+          throw new Error('Не указан репозиторий GitHub');
+        }
+
+        const apiUrl = `https://api.github.com/repos/${repo}/contents/${path}?ref=${encodeURIComponent(branch)}&_t=${Date.now()}`;
+        const headers = {
+          'Accept': 'application/vnd.github.raw+json'
+        };
+        if (token) {
+          headers['Authorization'] = `Bearer ${token}`;
+        }
+
+        const response = await fetch(apiUrl, { headers, cache: 'no-store' });
+
+        if (!response.ok) {
+          if (response.status === 404) {
+            throw new Error('Файл не найден (404). Проверьте имя репозитория или добавьте Token для Private репо.');
+          }
+          if (response.status === 401 || response.status === 403) {
+            throw new Error('Ошибка доступа (401/403). Проверьте GitHub Token.');
+          }
+          throw new Error(`Ошибка GitHub API: ${response.status}`);
+        }
+
+        const parsed = await response.json();
+        if (!parsed.house_data || !parsed.preset) {
+          throw new Error('Некорректный формат файла schedule.json');
+        }
+
+        parsed._isDemo = false;
+        scheduleData = parsed;
+        localStorage.setItem(STORAGE_KEYS.DATA, JSON.stringify(scheduleData));
+
+        renderAll();
+        if (showFeedback) {
+          showToast('Синхронизировано с GitHub', 'emerald');
+        }
+      } catch (err) {
+        console.error(err);
+        if (showFeedback) {
+          showToast(err.message || 'Ошибка загрузки с GitHub', 'rose');
+        }
+      } finally {
+        refreshIcon.classList.remove('animate-spin');
+      }
+    }
+
+    // =========================================================================
+    // 4. РАЗБОР ПОЛУЧАСОВЫХ ИНТЕРВАЛОВ И ТАЙМЕР РЕАЛЬНОГО ВРЕМЕНИ
+    // =========================================================================
+    /**
+     * Преобразует почасовую карту ДТЭК ("1".."24") в 48 получасовых слотов (по 30 минут)
+     * Статусы ДТЭК:
+     * - "yes"    -> [true, true]   (свет есть весь час)
+     * - "no"     -> [false, false] (света нет весь час)
+     * - "first"  -> [false, true]  (света нет первые 30 мин, вторые 30 мин есть)
+     * - "second" -> [true, false]  (первые 30 мин есть, вторые 30 мин нет)
+     * - "maybe"  -> [false, false] (возможное отключение — трактуем как зону риска/отключения)
+     */
+    function buildHalfHourTimeline(hoursMap) {
+      const slots = [];
+      for (let h = 1; h <= 24; h++) {
+        const status = (hoursMap && hoursMap[String(h)]) || 'yes';
+        if (status === 'no' || status === 'maybe') {
+          slots.push({ hasPower: false, rawStatus: status });
+          slots.push({ hasPower: false, rawStatus: status });
+        } else if (status === 'first') {
+          slots.push({ hasPower: false, rawStatus: status });
+          slots.push({ hasPower: true, rawStatus: status });
+        } else if (status === 'second') {
+          slots.push({ hasPower: true, rawStatus: status });
+          slots.push({ hasPower: false, rawStatus: status });
+        } else {
+          slots.push({ hasPower: true, rawStatus: 'yes' });
+          slots.push({ hasPower: true, rawStatus: 'yes' });
+        }
+      }
+      return slots; // 48 элементов на сутки
+    }
+
+    function getGroupDaysData() {
+      const houseData = scheduleData?.house_data || {};
+      const groups = houseData.sub_type_reason || [];
+      const groupCode = groups[0] || 'GPV4.1';
+      const presetData = scheduleData?.preset?.data || {};
+      const groupSchedule = presetData[groupCode] || {};
+
+      // Сортируем ключи дней (unix timestamps) по возрастанию
+      const dayKeys = Object.keys(groupSchedule).sort((a, b) => Number(a) - Number(b));
+      return { groupCode, groupSchedule, dayKeys };
+    }
+
+    function updateLiveCountdown() {
+      if (!scheduleData) return;
+
+      const now = new Date();
+      const houseData = scheduleData.house_data || {};
+      const hasEmergency = Boolean(houseData.sub_type && houseData.sub_type.trim() !== '');
+
+      const { groupSchedule, dayKeys } = getGroupDaysData();
+      const todayKey = dayKeys[0];
+      const tomorrowKey = dayKeys[1];
+
+      const todaySlots = buildHalfHourTimeline(todayKey ? groupSchedule[todayKey] : null);
+      const tomorrowSlots = buildHalfHourTimeline(tomorrowKey ? groupSchedule[tomorrowKey] : null);
+      const combinedSlots = [...todaySlots, ...tomorrowSlots]; // 96 слотов (48 часов)
+
+      const currentMinutes = now.getHours() * 60 + now.getMinutes();
+      const currentSlotIdx = Math.floor(currentMinutes / 30); // 0..47
+      const currentSlot = combinedSlots[currentSlotIdx] || { hasPower: true, rawStatus: 'yes' };
+
+      // Ищем, когда начался текущий непрерывный интервал (для прогресс-бара)
+      let intervalStartIdx = currentSlotIdx;
+      while (intervalStartIdx > 0 && combinedSlots[intervalStartIdx - 1].hasPower === currentSlot.hasPower) {
+        intervalStartIdx--;
+      }
+
+      // Ищем, когда закончится текущий непрерывный интервал (следующее переключение)
+      let nextChangeIdx = currentSlotIdx + 1;
+      while (nextChangeIdx < combinedSlots.length && combinedSlots[nextChangeIdx].hasPower === currentSlot.hasPower) {
+        nextChangeIdx++;
+      }
+
+      const dayStartMs = new Date(now.getFullYear(), now.getMonth(), now.getDate()).getTime();
+      const intervalStartMs = dayStartMs + intervalStartIdx * 30 * 60 * 1000;
+      const nextChangeMs = dayStartMs + nextChangeIdx * 30 * 60 * 1000;
+
+      const remainingMs = Math.max(0, nextChangeMs - now.getTime());
+      const totalDurationMs = Math.max(1, nextChangeMs - intervalStartMs);
+      const elapsedMs = Math.max(0, now.getTime() - intervalStartMs);
+      const progressPct = Math.min(100, Math.max(0, Math.round((elapsedMs / totalDurationMs) * 100)));
+
+      // Форматируем HH:MM:SS
+      const totalSec = Math.floor(remainingMs / 1000);
+      const hrs = String(Math.floor(totalSec / 3600)).padStart(2, '0');
+      const mins = String(Math.floor((totalSec % 3600) / 60)).padStart(2, '0');
+      const secs = String(totalSec % 60).padStart(2, '0');
+
+      const nextDate = new Date(nextChangeMs);
+      const nextTimeStr = `${String(nextDate.getHours()).padStart(2, '0')}:${String(nextDate.getMinutes()).padStart(2, '0')}`;
+      const isTomorrow = nextChangeIdx >= 48;
+
+      // Обновляем DOM Hero-карточки
+      const heroCard = document.getElementById('hero-card');
+      const statusPing = document.getElementById('status-ping');
+      const statusDot = document.getElementById('status-dot');
+      const statusTitle = document.getElementById('status-title');
+      const countdownLabel = document.getElementById('countdown-label');
+      const countdownTimer = document.getElementById('countdown-timer');
+      const nextEventText = document.getElementById('next-event-text');
+      const progressBar = document.getElementById('progress-bar');
+      const progressPercent = document.getElementById('progress-percent');
+      const currentSlotBadge = document.getElementById('current-slot-badge');
+
+      const curH = String(now.getHours()).padStart(2, '0');
+      const nextH = String((now.getHours() + 1) % 24).padStart(2, '0');
+      currentSlotBadge.textContent = `${curH}:00 — ${nextH}:00`;
+
+      heroCard.classList.remove('status-glow-on', 'status-glow-off', 'status-glow-warn');
+
+      if (hasEmergency) {
+        heroCard.classList.add('status-glow-off');
+        statusPing.className = 'animate-ping absolute inline-flex h-full w-full rounded-full bg-rose-400 opacity-75';
+        statusDot.className = 'relative inline-flex rounded-full h-3 w-3 bg-rose-500';
+        statusTitle.className = 'text-xs font-extrabold uppercase tracking-wider text-rose-400';
+        statusTitle.textContent = 'АВАРИЙНОЕ ОТКЛЮЧЕНИЕ';
+        countdownLabel.textContent = 'До планового изменения по графику:';
+        progressBar.className = 'h-full rounded-full bg-rose-500 transition-all duration-500';
+      } else if (!currentSlot.hasPower) {
+        const isWarn = currentSlot.rawStatus === 'maybe';
+        heroCard.classList.add(isWarn ? 'status-glow-warn' : 'status-glow-off');
+        statusPing.className = `animate-ping absolute inline-flex h-full w-full rounded-full ${isWarn ? 'bg-amber-400' : 'bg-rose-400'} opacity-75`;
+        statusDot.className = `relative inline-flex rounded-full h-3 w-3 ${isWarn ? 'bg-amber-500' : 'bg-rose-500'}`;
+        statusTitle.className = `text-xs font-extrabold uppercase tracking-wider ${isWarn ? 'text-amber-400' : 'text-rose-400'}`;
+        statusTitle.textContent = isWarn ? 'ВОЗМОЖНО ОТКЛЮЧЕНИЕ' : 'СВЕТА НЕТ';
+        countdownLabel.textContent = 'До включения света:';
+        nextEventText.textContent = `Включение в ${nextTimeStr}${isTomorrow ? ' (завтра)' : ''}`;
+        progressBar.className = `h-full rounded-full ${isWarn ? 'bg-amber-500' : 'bg-rose-500'} transition-all duration-500`;
+      } else {
+        heroCard.classList.add('status-glow-on');
+        statusPing.className = 'animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-75';
+        statusDot.className = 'relative inline-flex rounded-full h-3 w-3 bg-emerald-500';
+        statusTitle.className = 'text-xs font-extrabold uppercase tracking-wider text-emerald-400';
+        statusTitle.textContent = 'СВЕТ ЕСТЬ';
+        countdownLabel.textContent = 'До следующего отключения:';
+        if (nextChangeIdx >= combinedSlots.length) {
+          nextEventText.textContent = 'Отключений в ближайшие 24 ч. нет';
+        } else {
+          nextEventText.textContent = `Отключение в ${nextTimeStr}${isTomorrow ? ' (завтра)' : ''}`;
+        }
+        progressBar.className = 'h-full rounded-full bg-emerald-500 transition-all duration-500';
+      }
+
+      countdownTimer.textContent = `${hrs}:${mins}:${secs}`;
+      progressBar.style.width = `${progressPct}%`;
+      progressPercent.textContent = `${progressPct}%`;
+    }
+
+    function startLiveTimer() {
+      if (timerInterval) clearInterval(timerInterval);
+      updateLiveCountdown();
+      timerInterval = setInterval(updateLiveCountdown, 1000);
+    }
+
+    // =========================================================================
+    // 5. ОТРИСОВКА ИНТЕРФЕЙСА (ШАПКА, АВАРИИ, ТАЙМЛАЙН И СПИСОК ЧАСОВ)
+    // =========================================================================
+    function renderAll() {
+      if (!scheduleData) return;
+
+      const houseData = scheduleData.house_data || {};
+      const { groupCode, groupSchedule, dayKeys } = getGroupDaysData();
+
+      // Адрес и бейджи
+      document.getElementById('address-text').textContent = scheduleData.address || 'м. Кривий Ріг, мікр. Сонячний, 43';
+      document.getElementById('queue-badge').innerHTML = `
+        <span class="w-1.5 h-1.5 rounded-full bg-amber-400"></span>
+        Очередь ${groupCode}
+      `;
+
+      const sourceBadge = document.getElementById('source-badge');
+      if (scheduleData._isDemo) {
+        sourceBadge.textContent = 'Демо-данные';
+        sourceBadge.className = 'inline-flex items-center px-2 py-0.5 rounded-full text-[11px] font-medium bg-indigo-500/15 text-indigo-300 border border-indigo-500/25';
+      } else {
+        sourceBadge.textContent = 'GitHub Live';
+        sourceBadge.className = 'inline-flex items-center px-2 py-0.5 rounded-full text-[11px] font-medium bg-emerald-500/15 text-emerald-300 border border-emerald-500/25';
+      }
+
+      // Время последнего обновления
+      if (scheduleData.updated_at) {
+        const updDate = new Date(scheduleData.updated_at);
+        if (!isNaN(updDate.getTime())) {
+          const formatted = updDate.toLocaleString('ru-RU', {
+            day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit'
+          });
+          document.getElementById('updated-text').textContent = `Обновлено: ${formatted}`;
+        }
+      }
+
+      // Баннер аварийного отключения
+      const emergencyBanner = document.getElementById('emergency-banner');
+      if (houseData.sub_type && houseData.sub_type.trim() !== '') {
+        emergencyBanner.classList.remove('hidden');
+        document.getElementById('emergency-type').textContent = houseData.sub_type;
+        const startStr = houseData.start_date || '—';
+        const endStr = houseData.end_date || 'уточняется';
+        document.getElementById('emergency-period').textContent = `Период: ${startStr} — ${endStr}`;
+      } else {
+        emergencyBanner.classList.add('hidden');
+      }
+
+      // Проверяем наличие данных на "Завтра"
+      const tabTomorrow = document.getElementById('tab-tomorrow');
+      if (dayKeys.length < 2) {
+        tabTomorrow.classList.add('opacity-50');
+        if (selectedDayIdx === 1) selectedDayIdx = 0;
+      } else {
+        tabTomorrow.classList.remove('opacity-50');
+      }
+
+      renderDaySchedule(groupSchedule, dayKeys);
+      updateLiveCountdown();
+    }
+
+    function switchDay(idx) {
+      const { groupSchedule, dayKeys } = getGroupDaysData();
+      if (idx === 1 && dayKeys.length < 2) {
+        showToast('График на завтра ещё не опубликован ДТЭК', 'amber');
+        return;
+      }
+      selectedDayIdx = idx;
+
+      const tabToday = document.getElementById('tab-today');
+      const tabTomorrow = document.getElementById('tab-tomorrow');
+
+      if (idx === 0) {
+        tabToday.className = 'py-2 px-3 rounded-xl text-xs font-semibold transition-all bg-zinc-800 text-white shadow-sm';
+        tabTomorrow.className = 'py-2 px-3 rounded-xl text-xs font-semibold transition-all text-zinc-400 hover:text-zinc-200';
+      } else {
+        tabTomorrow.className = 'py-2 px-3 rounded-xl text-xs font-semibold transition-all bg-zinc-800 text-white shadow-sm';
+        tabToday.className = 'py-2 px-3 rounded-xl text-xs font-semibold transition-all text-zinc-400 hover:text-zinc-200';
+      }
+
+      renderDaySchedule(groupSchedule, dayKeys);
+    }
+
+    function renderDaySchedule(groupSchedule, dayKeys) {
+      const dayKey = dayKeys[selectedDayIdx] || dayKeys[0];
+      const hoursMap = dayKey ? groupSchedule[dayKey] : {};
+      const timeZone = scheduleData?.preset?.time_zone || {};
+
+      // Метка даты выбранного дня
+      const dateLabel = document.getElementById('selected-date-label');
+      if (dayKey && !isNaN(Number(dayKey))) {
+        const d = new Date(Number(dayKey) * 1000);
+        dateLabel.textContent = d.toLocaleDateString('ru-RU', { day: '2-digit', month: '2-digit', year: 'numeric' });
+      } else {
+        dateLabel.textContent = selectedDayIdx === 0 ? 'Сегодня' : 'Завтра';
+      }
+
+      const timelineStrip = document.getElementById('timeline-strip');
+      const slotsContainer = document.getElementById('slots-container');
+      timelineStrip.innerHTML = '';
+      slotsContainer.innerHTML = '';
+
+      const now = new Date();
+      const currentHour1Based = now.getHours() + 1; // 1..24
+      let offHoursCount = 0;
+
+      for (let h = 1; h <= 24; h++) {
+        const status = (hoursMap && hoursMap[String(h)]) || 'yes';
+        const isCurrentHour = (selectedDayIdx === 0 && h === currentHour1Based);
+
+        // Подсчет часов без света
+        if (status === 'no' || status === 'maybe') offHoursCount += 1;
+        if (status === 'first' || status === 'second') offHoursCount += 0.5;
+
+        // 1. Ячейка в 24-часовой полоске
+        const stripCell = document.createElement('div');
+        stripCell.title = `${String(h - 1).padStart(2, '0')}:00 — ${getStatusMeta(status).label}`;
+        stripCell.className = `h-full rounded-[3px] transition-all ${getStatusMeta(status).stripBg} ${
+          isCurrentHour ? 'ring-2 ring-white scale-y-110 z-10' : 'opacity-90'
+        }`;
+        timelineStrip.appendChild(stripCell);
+
+        // 2. Карточка часа в списке
+        const slotRange = (timeZone[String(h)] && timeZone[String(h)][0])
+          ? timeZone[String(h)][0].replace('-', ' — ')
+          : `${String(h - 1).padStart(2, '0')}:00 — ${String(h).padStart(2, '0')}:00`;
+
+        const meta = getStatusMeta(status);
+        const row = document.createElement('div');
+        row.className = `flex items-center justify-between px-3.5 py-2.5 rounded-2xl border transition-all ${
+          isCurrentHour
+            ? 'bg-zinc-800/90 border-zinc-600 shadow-md'
+            : 'glass-card border-zinc-800/70'
+        }`;
+
+        row.innerHTML = `
+          <div class="flex items-center gap-3">
+            <span class="w-2.5 h-2.5 rounded-full shrink-0 ${meta.dotBg}"></span>
+            <div>
+              <div class="flex items-center gap-2">
+                <span class="font-mono text-sm font-semibold text-zinc-100">${slotRange}</span>
+                ${isCurrentHour ? '<span class="px-1.5 py-0.5 text-[10px] font-bold uppercase rounded bg-white/15 text-white">Сейчас</span>' : ''}
+              </div>
+              <div class="text-xs text-zinc-400">${meta.subText}</div>
+            </div>
+          </div>
+          <span class="px-2.5 py-1 rounded-xl text-xs font-semibold ${meta.badgeClass}">
+            ${meta.label}
+          </span>
+        `;
+        slotsContainer.appendChild(row);
+      }
+
+      document.getElementById('day-off-summary').textContent = `Без света: ${offHoursCount} ч.`;
+    }
+
+    function getStatusMeta(status) {
+      switch (status) {
+        case 'no':
+          return {
+            label: 'Света нет',
+            subText: 'Стабилизационное отключение',
+            stripBg: 'bg-rose-500',
+            dotBg: 'bg-rose-500',
+            badgeClass: 'bg-rose-500/15 text-rose-300 border border-rose-500/30'
+          };
+        case 'first':
+          return {
+            label: 'Нет 1-е 30м',
+            subText: 'Отключение в первую половину часа',
+            stripBg: 'bg-amber-500',
+            dotBg: 'bg-amber-400',
+            badgeClass: 'bg-amber-500/15 text-amber-300 border border-amber-500/30'
+          };
+        case 'second':
+          return {
+            label: 'Нет 2-е 30м',
+            subText: 'Отключение во вторую половину часа',
+            stripBg: 'bg-amber-500',
+            dotBg: 'bg-amber-400',
+            badgeClass: 'bg-amber-500/15 text-amber-300 border border-amber-500/30'
+          };
+        case 'maybe':
+          return {
+            label: 'Возможно',
+            subText: 'Зона вероятного отключения',
+            stripBg: 'bg-amber-500/80',
+            dotBg: 'bg-amber-400',
+            badgeClass: 'bg-amber-500/15 text-amber-300 border border-amber-500/30'
+          };
+        default:
+          return {
+            label: 'Свет есть',
+            subText: 'Подача электроэнергии по графику',
+            stripBg: 'bg-emerald-500',
+            dotBg: 'bg-emerald-500',
+            badgeClass: 'bg-emerald-500/15 text-emerald-300 border border-emerald-500/25'
+          };
+      }
+    }
+
+    // =========================================================================
+    // 6. УПРАВЛЕНИЕ МОДАЛЬНЫМ ОКНОМ НАСТРОЕК И УВЕДОМЛЕНИЯМИ
+    // =========================================================================
+    function openSettings() {
+      document.getElementById('cfg-repo').value = appConfig.repo || 'Samura1ch/dtek-monitor';
+      document.getElementById('cfg-branch').value = appConfig.branch || 'main';
+      document.getElementById('cfg-path').value = appConfig.path || 'schedule.json';
+      document.getElementById('cfg-token').value = appConfig.token || '';
+
+      const modal = document.getElementById('settings-modal');
+      modal.classList.remove('hidden');
+      modal.classList.add('flex');
+    }
+
+    function closeSettings() {
+      const modal = document.getElementById('settings-modal');
+      modal.classList.add('hidden');
+      modal.classList.remove('flex');
+    }
+
+    async function saveAndSync() {
+      appConfig = {
+        repo: document.getElementById('cfg-repo').value.trim() || 'Samura1ch/dtek-monitor',
+        branch: document.getElementById('cfg-branch').value.trim() || 'main',
+        path: document.getElementById('cfg-path').value.trim() || 'schedule.json',
+        token: document.getElementById('cfg-token').value.trim()
+      };
+      localStorage.setItem(STORAGE_KEYS.CONFIG, JSON.stringify(appConfig));
+      closeSettings();
+      await syncData(true);
+    }
+
+    function loadDemoAndClose() {
+      scheduleData = createDemoSchedule();
+      localStorage.setItem(STORAGE_KEYS.DATA, JSON.stringify(scheduleData));
+      closeSettings();
+      renderAll();
+      showToast('Загружены демо-данные для GPV4.1', 'emerald');
+    }
+
+    let toastTimeout = null;
+    function showToast(message, color = 'emerald') {
+      const toast = document.getElementById('toast');
+      const dot = document.getElementById('toast-dot');
+      const msg = document.getElementById('toast-msg');
+
+      const colorMap = {
+        emerald: 'bg-emerald-400',
+        rose: 'bg-rose-400',
+        amber: 'bg-amber-400'
+      };
+      dot.className = `w-2 h-2 rounded-full ${colorMap[color] || 'bg-emerald-400'}`;
+      msg.textContent = message;
+
+      toast.classList.remove('opacity-0', 'translate-y-2');
+      toast.classList.add('opacity-100', 'translate-y-0');
+
+      if (toastTimeout) clearTimeout(toastTimeout);
+      toastTimeout = setTimeout(() => {
+        toast.classList.add('opacity-0', 'translate-y-2');
+        toast.classList.remove('opacity-100', 'translate-y-0');
+      }, 3200);
+    }
+
+    // Запуск при загрузке окна
+    window.addEventListener('DOMContentLoaded', initApp);
+  </script>
+</body>
+</html>
