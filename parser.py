@@ -201,10 +201,13 @@ async def fetch_dtek_schedule():
             "data": filtered_fact_data
         }
 
+        checked_iso = now_kyiv.isoformat()
+
         current_payload = {
             "address": f"{CITY}, {STREET}, {HOUSE}",
             "house_data": house_info,
-            "fact_data": filtered_fact_data
+            "fact_data": filtered_fact_data,
+            "checked_at": checked_iso
         }
 
         old_payload = None
@@ -245,6 +248,7 @@ async def fetch_dtek_schedule():
 
         full_result = {
             "updated_at": datetime.now(KYIV_TZ).isoformat(),
+            "checked_at": checked_iso,
             "address": f"{CITY}, {STREET}, {HOUSE}",
             "house_data": house_info,
             "fact": compact_fact,
