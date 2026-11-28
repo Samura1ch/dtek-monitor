@@ -13,7 +13,7 @@ STATE_FILE = "schedule.json"
 NTFY_TOPIC = os.environ.get("NTFY_TOPIC", "")
 
 
-def send_ntfy(title: str, message: str, priority: str = "high"):
+def send_ntfy(title: str, message: str, priority: str = "high", tags: str = "zap,warning"):
     if not NTFY_TOPIC:
         print("NTFY_TOPIC не задан, уведомление пропущено.")
         return
@@ -24,15 +24,31 @@ def send_ntfy(title: str, message: str, priority: str = "high"):
         headers={
             "Title": title.encode("utf-8"),
             "Priority": priority,
-            "Tags": "zap,warning"
+            "Tags": tags
         },
         method="POST"
     )
     with urllib.request.urlopen(req, timeout=15) as resp:
-        print(f"Пуш отправлен в ntfy.sh (статус: {resp.status})")
+        print(f"Пуш '{title}' отправлен в ntfy.sh (статус: {resp.status})")
 
 
-def format_summary(house_info: dict, fact: dict, preset: dict) -> str:
+def format_day_hours(day_hours: dict, time_zones: dict, time_types: dict, day_label: str) -> str:
+    if not day_hours:
+        return f"{day_label}: данных по часам нет."
+
+    off_hours = []
+    for h_idx, status in sorted(day_hours.items(), key=lambda x: int(x[0])):
+        if status != "yes":
+            slot = time_zones.get(str(h_idx), [f"{h_idx}:00"])[0]
+            label = time_types.get(status, status)
+            off_hours.append(f"{slot} ({label})")
+
+    if off_hours:
+        return f"{day_label}:\n• " + "\n• ".join(off_hours)
+    return f"{day_label}: по графику свет весь день."
+
+
+def format_general_summary(house_info: dict, fact: dict, preset: dict) -> str:
     lines = []
     sub_type = house_info.get("sub_type", "")
     start_date = house_info.get("start_date", "")
@@ -55,20 +71,21 @@ def format_summary(house_info: dict, fact: dict, preset: dict) -> str:
         time_zones = preset.get("time_zone", {})
         time_types = preset.get("time_type", {})
 
-        day_hours = fact_data.get(today_ts, {}).get(group_code, {})
-        if day_hours:
-            off_hours = []
-            for h_idx, status in sorted(day_hours.items(), key=lambda x: int(x[0])):
-                if status != "yes":
-                    slot = time_zones.get(str(h_idx), [f"{h_idx}:00"])[0]
-                    label = time_types.get(status, status)
-                    off_hours.append(f"{slot} ({label})")
-            if off_hours:
-                lines.append("Отключения сегодня:\n• " + "\n• ".join(off_hours))
-            else:
-                lines.append("Сегодня по графику свет весь день.")
+        today_hours = fact_data.get(today_ts, {}).get(group_code, {})
+        lines.append(format_day_hours(today_hours, time_zones, time_types, "Сегодня"))
 
     return "\n".join(lines)
+
+
+def format_tomorrow_message(ts_str: str, day_hours: dict, group_code: str, preset: dict) -> tuple[str, str]:
+    dt_str = datetime.fromtimestamp(int(ts_str)).strftime("%d.%m.%Y")
+    time_zones = preset.get("time_zone", {})
+    time_types = preset.get("time_type", {})
+    title = f"ДТЭК: График на завтра ({dt_str})"
+    body = f"Адрес: {STREET}, {HOUSE} · {group_code}\n" + format_day_hours(
+        day_hours, time_zones, time_types, f"Расписание на {dt_str}"
+    )
+    return title, body
 
 
 async def fetch_dtek_schedule():
@@ -125,7 +142,6 @@ async def fetch_dtek_schedule():
         preset = response_data.get("preset", {})
         group_code = (house_info.get("sub_type_reason") or ["GPV4.1"])[0]
 
-        # Оставляем в fact только данные нашей очереди, чтобы файл был компактным
         filtered_fact_data = {
             ts: {group_code: groups[group_code]}
             for ts, groups in fact.get("data", {}).items()
@@ -144,13 +160,15 @@ async def fetch_dtek_schedule():
         }
 
         old_payload = None
+        old_fact_data = {}
         if os.path.exists(STATE_FILE):
             with open(STATE_FILE, "r", encoding="utf-8") as f:
                 saved = json.load(f)
+                old_fact_data = saved.get("fact", {}).get("data", {})
                 old_payload = {
                     "address": saved.get("address"),
                     "house_data": saved.get("house_data"),
-                    "fact_data": saved.get("fact", {}).get("data", {})
+                    "fact_data": old_fact_data
                 }
 
         full_result = {
@@ -169,14 +187,28 @@ async def fetch_dtek_schedule():
         with open(STATE_FILE, "w", encoding="utf-8") as f:
             json.dump(full_result, f, ensure_ascii=False, indent=2)
 
-        if old_payload != current_payload:
-            print("Обнаружены изменения в фактическом графике! Отправляю уведомление...")
-            summary_text = format_summary(house_info, compact_fact, preset)
+        # Проверяем, появился ли новый график на завтра (timestamp > fact.today)
+        today_ts_num = int(compact_fact.get("today") or 0)
+        new_tomorrow_sent = False
+        for ts_key, day_groups in sorted(filtered_fact_data.items(), key=lambda x: int(x[0])):
+            if int(ts_key) > today_ts_num:
+                tomorrow_hours = day_groups.get(group_code, {})
+                prev_tomorrow_hours = old_fact_data.get(ts_key, {}).get(group_code)
+                if prev_tomorrow_hours != tomorrow_hours:
+                    print(f"Обнаружен новый/обновлённый график на завтра ({ts_key})!")
+                    t_title, t_body = format_tomorrow_message(ts_key, tomorrow_hours, group_code, preset)
+                    send_ntfy(title=t_title, message=t_body, tags="calendar,zap")
+                    new_tomorrow_sent = True
+
+        # Отправляем общее уведомление при изменении данных по дому или сегодняшнему графику
+        if old_payload != current_payload and not new_tomorrow_sent:
+            print("Обнаружены изменения в графике/статусе! Отправляю уведомление...")
+            summary_text = format_general_summary(house_info, compact_fact, preset)
             send_ntfy(
                 title="ДТЭК: Обновление по Сонячному 43",
                 message=summary_text
             )
-        else:
+        elif not new_tomorrow_sent:
             print("Изменений нет. Уведомление не требуется.")
 
 
