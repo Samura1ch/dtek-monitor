@@ -15,25 +15,25 @@ STATE_FILE = "schedule.json"
 NTFY_TOPIC = os.environ.get("NTFY_TOPIC", "")
 KYIV_TZ = ZoneInfo("Europe/Kyiv")
 
-SHORT_STATUS = {
-    "no": "нет света",
-    "first": "нет 0–30 мин",
-    "second": "нет 30–60 мин",
-    "maybe": "возможно",
-    "mfirst": "возм. 0–30 мин",
-    "msecond": "возм. 30–60 мин",
+SHORT_TAG = {
+    "no": "",
+    "first": "1-е 30м",
+    "second": "2-е 30м",
+    "maybe": "возм.",
+    "mfirst": "возм. 1-е 30м",
+    "msecond": "возм. 2-е 30м",
 }
 
 
-def send_ntfy(title: str, message: str, priority: str = "high", tags: str = "zap,warning"):
+def send_ntfy(title: str, message: str, priority: str = "high", tags: str = "zap"):
     if not NTFY_TOPIC:
         print("NTFY_TOPIC не задан, уведомление пропущено.")
         return
 
-    full_message = f"{message}\n\nОткрыть монитор: {APP_URL}"
+    body = f"{message}\n{APP_URL}".strip()
     req = urllib.request.Request(
         f"https://ntfy.sh/{NTFY_TOPIC}",
-        data=full_message.encode("utf-8"),
+        data=body.encode("utf-8"),
         headers={
             "Title": title.encode("utf-8"),
             "Priority": priority,
@@ -46,55 +46,44 @@ def send_ntfy(title: str, message: str, priority: str = "high", tags: str = "zap
         print(f"Пуш '{title}' отправлен в ntfy.sh (статус: {resp.status})")
 
 
-def format_day_hours(day_hours: dict, time_zones: dict, day_label: str) -> str:
+def compact_hours(day_hours: dict, time_zones: dict) -> str:
     if not day_hours:
-        return f"{day_label}: данных по часам нет."
+        return "нет данных"
 
-    off_hours = []
+    items = []
     for h_idx, status in sorted(day_hours.items(), key=lambda x: int(x[0])):
         if status != "yes":
             slot = time_zones.get(str(h_idx), [f"{h_idx}:00"])[0]
-            label = SHORT_STATUS.get(status, status)
-            off_hours.append(f"{slot} — {label}")
+            tag = SHORT_TAG.get(status, status)
+            items.append(f"{slot} ({tag})" if tag else slot)
 
-    if off_hours:
-        return f"{day_label}:\n• " + "\n• ".join(off_hours)
-    return f"{day_label}: свет весь день."
+    return ", ".join(items) if items else "без отключений"
 
 
 def format_general_summary(house_info: dict, fact: dict, preset: dict) -> str:
-    lines = []
+    parts = []
     sub_type = house_info.get("sub_type", "")
-    start_date = house_info.get("start_date", "")
-    end_date = house_info.get("end_date", "")
-    groups = house_info.get("sub_type_reason", [])
-
     if sub_type:
-        lines.append(f"Статус: {sub_type}")
-        if start_date or end_date:
-            lines.append(f"Период: {start_date} — {end_date}")
+        period = f" ({house_info.get('start_date', '')}—{house_info.get('end_date', '')})".strip(" ()")
+        parts.append(f"{sub_type}{f' [{period}]' if period else ''}")
 
+    groups = house_info.get("sub_type_reason", [])
     if groups:
         group_code = groups[0]
-        lines.append(f"{STREET}, {HOUSE} · {group_code}")
-
         fact_data = fact.get("data", {})
         today_ts = str(fact.get("today", ""))
         time_zones = preset.get("time_zone", {})
-
         today_hours = fact_data.get(today_ts, {}).get(group_code, {})
-        lines.append(format_day_hours(today_hours, time_zones, "Сегодня"))
+        parts.append(compact_hours(today_hours, time_zones))
 
-    return "\n".join(lines)
+    return "\n".join(parts)
 
 
 def format_tomorrow_message(ts_str: str, day_hours: dict, group_code: str, preset: dict) -> tuple[str, str]:
     dt_str = datetime.fromtimestamp(int(ts_str), tz=KYIV_TZ).strftime("%d.%m.%Y")
     time_zones = preset.get("time_zone", {})
-    title = f"График на завтра ({dt_str}) · {group_code}"
-    body = f"{STREET}, {HOUSE}\n" + format_day_hours(
-        day_hours, time_zones, f"Завтра ({dt_str})"
-    )
+    title = f"Завтра ({dt_str}) · {group_code}"
+    body = compact_hours(day_hours, time_zones)
     return title, body
 
 
@@ -113,7 +102,7 @@ def build_half_hour_slots(day_hours: dict) -> list[bool]:
     return slots
 
 
-def find_next_outage(fact_data: dict, today_ts_str: str, group_code: str, now_kyiv: datetime) -> datetime | None:
+def find_next_outage(fact_data: dict, group_code: str, now_kyiv: datetime) -> datetime | None:
     keys = sorted(fact_data.keys(), key=lambda x: int(x))
     if not keys:
         return None
@@ -229,12 +218,7 @@ async def fetch_dtek_schedule():
                     "checked_at": saved.get("checked_at"),
                 }
 
-        next_outage = find_next_outage(
-            filtered_fact_data,
-            str(compact_fact.get("today") or ""),
-            group_code,
-            now_kyiv,
-        )
+        next_outage = find_next_outage(filtered_fact_data, group_code, now_kyiv)
         warned_tag = last_warned_outage
         if next_outage:
             mins_left = (next_outage - now_kyiv).total_seconds() / 60.0
@@ -243,8 +227,8 @@ async def fetch_dtek_schedule():
                 mins_rounded = max(1, round(mins_left))
                 hh_mm = next_outage.strftime("%H:%M")
                 send_ntfy(
-                    title=f"Свет отключат через ~{mins_rounded} мин",
-                    message=f"{STREET}, {HOUSE} ({group_code}) — отключение в {hh_mm}.",
+                    title=f"Отключение в {hh_mm} (~{mins_rounded} мин)",
+                    message=group_code,
                     tags="hourglass_flowing_sand,zap",
                 )
                 warned_tag = outage_key
@@ -283,7 +267,7 @@ async def fetch_dtek_schedule():
             print("Обнаружены изменения в графике/статусе! Отправляю уведомление...")
             summary_text = format_general_summary(house_info, compact_fact, preset)
             send_ntfy(
-                title=f"ДТЭК: Обновление · {group_code}",
+                title=f"Обновление · {group_code}",
                 message=summary_text,
             )
         elif not new_tomorrow_sent:
