@@ -1,5 +1,5 @@
 {
-  "updated_at": "2026-11-28T18:41:14.130024",
+  "updated_at": "2026-11-28T18:45:48.033260",
   "address": "м. Кривий Ріг, мікр. Сонячний, 43",
   "house_data": {
     "sub_type": "",
@@ -7,7 +7,7 @@
     "end_date": "",
     "type": "",
     "sub_type_reason": [
-      "TEST"
+      "GPV4.1"
     ],
     "voluntarily": null,
     "cek": null
