@@ -78,18 +78,25 @@ def build_intervals(day_hours: dict) -> list[tuple[str, bool]]:
     return intervals
 
 
-def format_house_status(house_info: dict) -> list[str]:
-    lines = []
-    sub_type = (house_info.get("sub_type") or "").strip()
-    start_date = (house_info.get("start_date") or "").strip()
-    end_date = (house_info.get("end_date") or "").strip()
+def extract_house_status_key(house_info: dict) -> tuple[str, str, str]:
+    return (
+        (house_info.get("sub_type") or "").strip(),
+        (house_info.get("start_date") or "").strip(),
+        (house_info.get("end_date") or "").strip(),
+    )
 
+
+def format_house_status(house_info: dict) -> list[str]:
+    sub_type, start_date, end_date = extract_house_status_key(house_info)
+    lines = []
     if sub_type:
-        lines.append(f"Статус: {sub_type}")
+        lines.append(f"Статус/авария: {sub_type}")
+    else:
+        lines.append("Статус/авария: активных аварийных статусов нет")
+    if start_date:
+        lines.append(f"Начало: {start_date}")
     if end_date:
         lines.append(f"Включение: {end_date}")
-    if start_date and not end_date:
-        lines.append(f"Начало: {start_date}")
     return lines
 
 
@@ -107,24 +114,29 @@ def format_day_intervals(day_hours: dict, day_label: str) -> str:
     return "\n".join(lines)
 
 
-def format_general_summary(house_info: dict, fact: dict, group_code: str) -> str:
-    lines = format_house_status(house_info)
-    lines.append(f"Очередь: {group_code}")
+def format_today_schedule_message(today_ts: str, day_hours: dict, group_code: str) -> tuple[str, str]:
+    dt_str = (
+        datetime.fromtimestamp(int(today_ts), tz=KYIV_TZ).strftime("%d.%m.%Y")
+        if str(today_ts).isdigit()
+        else "сегодня"
+    )
+    title = f"ДТЭК: Изменение графика ({dt_str})"
+    body = f"Адрес: {STREET}, {HOUSE} · {group_code}\n" + format_day_intervals(day_hours, f"Сегодня ({dt_str})")
+    return title, body
 
-    fact_data = fact.get("data", {})
-    today_ts = str(fact.get("today", ""))
-    today_hours = fact_data.get(today_ts, {}).get(group_code, {})
-    lines.append(format_day_intervals(today_hours, "Сегодня"))
 
-    return "\n".join(lines)
-
-
-def format_tomorrow_message(ts_str: str, day_hours: dict, group_code: str, house_info: dict) -> tuple[str, str]:
+def format_tomorrow_message(ts_str: str, day_hours: dict, group_code: str) -> tuple[str, str]:
     dt_str = datetime.fromtimestamp(int(ts_str), tz=KYIV_TZ).strftime("%d.%m.%Y")
     title = f"ДТЭК: График на завтра ({dt_str})"
+    body = f"Адрес: {STREET}, {HOUSE} · {group_code}\n" + format_day_intervals(day_hours, f"Интервалы на {dt_str}")
+    return title, body
+
+
+def format_house_alert_message(house_info: dict, group_code: str) -> tuple[str, str]:
+    sub_type, _, _ = extract_house_status_key(house_info)
+    title = "ДТЭК: Авария / статус по Сонячному 43" if sub_type else "ДТЭК: Статус по Сонячному 43 обновлён"
     lines = [f"Адрес: {STREET}, {HOUSE} · {group_code}"]
     lines.extend(format_house_status(house_info))
-    lines.append(format_day_intervals(day_hours, f"Интервалы на {dt_str}"))
     return title, "\n".join(lines)
 
 
@@ -141,7 +153,8 @@ async def fetch_dtek_schedule():
         )
         page = await context.new_page()
 
-        print(f"[{datetime.now(KYIV_TZ).strftime('%H:%M:%S')}] Открываю сайт ДТЭК...")
+        now_dt = datetime.now(KYIV_TZ)
+        print(f"[{now_dt.strftime('%H:%M:%S')}] Открываю сайт ДТЭК...")
         await page.goto(URL, wait_until="networkidle", timeout=60000)
 
         csrf_token = await page.get_attribute('meta[name="csrf-token"]', "content")
@@ -194,26 +207,18 @@ async def fetch_dtek_schedule():
             "data": filtered_fact_data,
         }
 
-        current_payload = {
-            "address": f"{CITY}, {STREET}, {HOUSE}",
-            "house_data": house_info,
-            "fact_data": filtered_fact_data,
-        }
-
-        old_payload = None
+        old_house_info = {}
         old_fact_data = {}
+        has_prev_state = False
         if os.path.exists(STATE_FILE):
             with open(STATE_FILE, "r", encoding="utf-8") as f:
                 saved = json.load(f)
-                old_fact_data = saved.get("fact", {}).get("data", {})
-                old_payload = {
-                    "address": saved.get("address"),
-                    "house_data": saved.get("house_data"),
-                    "fact_data": old_fact_data,
-                }
+                old_house_info = saved.get("house_data") or {}
+                old_fact_data = (saved.get("fact") or {}).get("data") or {}
+                has_prev_state = True
 
         full_result = {
-            "updated_at": datetime.now(KYIV_TZ).isoformat(),
+            "updated_at": now_dt.isoformat(),
             "address": f"{CITY}, {STREET}, {HOUSE}",
             "house_data": house_info,
             "fact": compact_fact,
@@ -228,27 +233,33 @@ async def fetch_dtek_schedule():
         with open(STATE_FILE, "w", encoding="utf-8") as f:
             json.dump(full_result, f, ensure_ascii=False, indent=2)
 
-        today_ts_num = int(compact_fact.get("today") or 0)
-        new_tomorrow_sent = False
+        if not has_prev_state:
+            print("Первый запуск: базовое состояние сохранено.")
+            return
+
+        today_ts_str = str(compact_fact.get("today") or "")
+        today_ts_num = int(today_ts_str) if today_ts_str.isdigit() else 0
+
+        # 1. Пуш об авариях / статусе дома
+        if extract_house_status_key(old_house_info) != extract_house_status_key(house_info):
+            a_title, a_body = format_house_alert_message(house_info, group_code)
+            send_ntfy(title=a_title, message=a_body, priority="urgent", tags="rotating_light,zap")
+
+        # 2. Пуш об изменениях в графике на сегодня
+        new_today_hours = filtered_fact_data.get(today_ts_str, {}).get(group_code, {})
+        old_today_hours = old_fact_data.get(today_ts_str, {}).get(group_code, {})
+        if new_today_hours != old_today_hours:
+            s_title, s_body = format_today_schedule_message(today_ts_str, new_today_hours, group_code)
+            send_ntfy(title=s_title, message=s_body, priority="high", tags="zap,warning")
+
+        # 3. Пуш о выходе / изменении графика на завтра
         for ts_key, day_groups in sorted(filtered_fact_data.items(), key=lambda x: int(x[0])):
             if int(ts_key) > today_ts_num:
                 tomorrow_hours = day_groups.get(group_code, {})
                 prev_tomorrow_hours = old_fact_data.get(ts_key, {}).get(group_code)
                 if prev_tomorrow_hours != tomorrow_hours:
-                    print(f"Обнаружен новый/обновлённый график на завтра ({ts_key})!")
-                    t_title, t_body = format_tomorrow_message(ts_key, tomorrow_hours, group_code, house_info)
-                    send_ntfy(title=t_title, message=t_body, tags="calendar,zap")
-                    new_tomorrow_sent = True
-
-        if old_payload != current_payload and not new_tomorrow_sent:
-            print("Обнаружены изменения в графике/статусе! Отправляю уведомление...")
-            summary_text = format_general_summary(house_info, compact_fact, group_code)
-            send_ntfy(
-                title="ДТЭК: Обновление по Сонячному 43",
-                message=summary_text,
-            )
-        elif not new_tomorrow_sent:
-            print("Изменений в графике нет.")
+                    t_title, t_body = format_tomorrow_message(ts_key, tomorrow_hours, group_code)
+                    send_ntfy(title=t_title, message=t_body, priority="high", tags="calendar,zap")
 
 
 if __name__ == "__main__":
