@@ -143,7 +143,8 @@ def format_house_alert_message(house_info: dict, group_code: str, addr_label: st
 
 async def fetch_dtek_schedule():
     if not (CITY and STREET and HOUSE):
-        raise RuntimeError("Не заданы переменные окружения DTEK_CITY, DTEK_STREET, DTEK_HOUSE.")
+        print("Адрес в переменных окружения не задан — пропуск фонового парсинга.")
+        return
 
     addr_full = f"{CITY}, {STREET}, {HOUSE}"
     addr_short = f"{STREET}, {HOUSE}"
