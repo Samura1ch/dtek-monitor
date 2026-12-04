@@ -8,7 +8,7 @@
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
   <meta name="apple-mobile-web-app-title" content="ДТЭК Монитор" />
-  <title>ДТЭК Монитор — м. Кривий Ріг, мікр. Сонячний, 43</title>
+  <title>ДТЭК Монитор</title>
   <link
     rel="apple-touch-icon"
     href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 180 180'%3E%3Crect width='180' height='180' rx='40' fill='%23070b0a'/%3E%3Ccircle cx='90' cy='90' r='58' fill='%230f221b' stroke='%2310b981' stroke-width='4'/%3E%3Cpath d='M98 38L54 96h32l-4 46 44-58H94l4-46z' fill='%2334d399'/%3E%3C/svg%3E"
@@ -39,7 +39,7 @@
       color: var(--text);
       padding: 16px 14px 36px;
     }
-    .app { max-width: 460px; margin: 0 auto; }
+    .app { max-width: 480px; margin: 0 auto; }
 
     .top-chips {
       display: flex;
@@ -60,17 +60,20 @@
       background: var(--card);
       border: 1px solid var(--line);
       color: var(--text);
+      cursor: pointer;
     }
     .chip .dot { width: 7px; height: 7px; border-radius: 50%; background: var(--amber); }
     .chip.live {
       background: rgba(59, 130, 246, 0.16);
       border-color: rgba(96, 165, 250, 0.35);
       color: #93c5fd;
+      cursor: default;
     }
     .chip.offline {
       background: var(--amber-soft);
       border-color: rgba(234, 179, 8, 0.45);
       color: #fde047;
+      cursor: default;
     }
     .icon-actions { display: flex; gap: 8px; }
     .round-btn {
@@ -97,7 +100,133 @@
       color: #34d399;
     }
     .addr-title { font-size: 20px; font-weight: 700; margin: 0 0 2px; }
-    .addr-sub { font-size: 12px; color: var(--muted); margin-bottom: 14px; }
+    .addr-sub { font-size: 12px; color: var(--muted); margin-bottom: 12px; }
+
+    /* Блок выбора адреса и очереди (как на сайте ДТЭК) */
+    .finder-card {
+      background: var(--card);
+      border: 1px solid var(--line);
+      border-radius: 18px;
+      padding: 14px;
+      margin-bottom: 14px;
+    }
+    .finder-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+      margin-bottom: 10px;
+    }
+    .finder-title { font-size: 12px; font-weight: 700; color: var(--muted); letter-spacing: 0.4px; }
+    .seg-switch {
+      display: inline-flex;
+      background: var(--bg);
+      border: 1px solid var(--line);
+      border-radius: 999px;
+      padding: 2px;
+    }
+    .seg-btn {
+      border: none;
+      background: transparent;
+      color: var(--muted);
+      font-size: 11px;
+      font-weight: 700;
+      padding: 4px 10px;
+      border-radius: 999px;
+      cursor: pointer;
+    }
+    .seg-btn.active { background: var(--card-2); color: var(--text); }
+
+    .addr-grid {
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 8px;
+    }
+    .ac-wrap { position: relative; }
+    .ac-label { display: block; font-size: 11px; color: var(--muted); margin-bottom: 4px; }
+    .ac-input-box { position: relative; display: flex; align-items: center; }
+    .ac-input {
+      width: 100%;
+      padding: 10px 32px 10px 12px;
+      border-radius: 12px;
+      border: 1px solid var(--line);
+      background: var(--bg);
+      color: var(--text);
+      font-size: 13px;
+    }
+    .ac-input:focus { outline: none; border-color: var(--green-border); }
+    .ac-input:disabled { opacity: 0.5; cursor: not-allowed; }
+    .ac-clear {
+      position: absolute;
+      right: 8px;
+      background: transparent;
+      border: none;
+      color: var(--muted);
+      font-size: 14px;
+      cursor: pointer;
+      padding: 4px;
+    }
+    .ac-drop {
+      display: none;
+      position: absolute;
+      left: 0;
+      right: 0;
+      top: calc(100% + 4px);
+      max-height: 190px;
+      overflow-y: auto;
+      background: #121a17;
+      border: 1px solid var(--line);
+      border-radius: 12px;
+      z-index: 15;
+      box-shadow: 0 12px 28px rgba(0, 0, 0, 0.55);
+    }
+    .ac-drop.open { display: block; }
+    .ac-item {
+      padding: 9px 12px;
+      font-size: 13px;
+      cursor: pointer;
+      border-bottom: 1px solid rgba(255, 255, 255, 0.04);
+    }
+    .ac-item:last-child { border-bottom: none; }
+    .ac-item:hover { background: var(--card-2); }
+    .ac-item strong { color: #34d399; font-weight: 700; }
+
+    .queue-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      margin-top: 10px;
+      padding-top: 10px;
+      border-top: 1px solid var(--line);
+    }
+    .queue-controls { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+    .q-select {
+      padding: 6px 10px;
+      border-radius: 10px;
+      border: 1px solid var(--line);
+      background: var(--bg);
+      color: var(--text);
+      font-size: 12px;
+      font-weight: 700;
+    }
+    .q-select:disabled { opacity: 0.5; }
+    .apply-addr-btn {
+      background: var(--green-soft);
+      border: 1px solid var(--green-border);
+      color: #34d399;
+      border-radius: 10px;
+      padding: 6px 12px;
+      font-size: 12px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+    .addr-note {
+      font-size: 11px;
+      color: var(--muted);
+      margin-top: 8px;
+      line-height: 1.4;
+    }
 
     .hero-card {
       background: linear-gradient(180deg, rgba(16, 185, 129, 0.08) 0%, var(--card) 55%);
@@ -378,17 +507,70 @@
   <div class="app">
     <div class="top-chips">
       <div class="chips-left">
-        <span class="chip"><span class="dot"></span><span id="queueChip">Очередь GPV4.1</span></span>
+        <span class="chip" id="queueChipBtn" title="Настроить очередь"><span class="dot"></span><span id="queueChip">Очередь —</span></span>
         <span class="chip live" id="modeChip">Данные ДТЭК</span>
       </div>
       <div class="icon-actions">
         <button class="round-btn install-btn" id="installBtn" style="display:none;" title="Установить приложение">Установить</button>
+        <button class="round-btn" id="finderToggleBtn" title="Выбор адреса и очереди">📍</button>
         <button class="round-btn" id="settingsBtn" title="Настройки">⚙</button>
       </div>
     </div>
 
-    <h1 class="addr-title">м. Кривий Ріг, мікр. Сонячний, 43</h1>
+    <h1 class="addr-title" id="addrTitle">Загрузка адреса...</h1>
     <div class="addr-sub" id="updatedLine">Обновлено: —</div>
+
+    <!-- Выбор адреса и очереди как на сайте ДТЭК -->
+    <div class="finder-card" id="finderCard">
+      <div class="finder-head">
+        <span class="finder-title">АДРЕС И ОЧЕРЕДЬ GPV</span>
+        <div class="seg-switch">
+          <button type="button" class="seg-btn active" id="addrModeAutoBtn">Автоподбор</button>
+          <button type="button" class="seg-btn" id="addrModeManualBtn">Вручную</button>
+        </div>
+      </div>
+
+      <div class="addr-grid">
+        <div class="ac-wrap">
+          <label class="ac-label">Введіть нас. пункт</label>
+          <div class="ac-input-box">
+            <input class="ac-input" id="cityInput" placeholder="Почніть вводити дані українською..." autocomplete="off" />
+            <button type="button" class="ac-clear" id="clearCityBtn" title="Очистить">✕</button>
+          </div>
+          <div class="ac-drop" id="cityDrop"></div>
+        </div>
+
+        <div class="ac-wrap">
+          <label class="ac-label">Введіть вулицю</label>
+          <div class="ac-input-box">
+            <input class="ac-input" id="streetInput" placeholder="Почніть вводити вулицю..." autocomplete="off" />
+            <button type="button" class="ac-clear" id="clearStreetBtn" title="Очистить">✕</button>
+          </div>
+          <div class="ac-drop" id="streetDrop"></div>
+        </div>
+
+        <div class="ac-wrap">
+          <label class="ac-label">Номер будинку</label>
+          <div class="ac-input-box">
+            <input class="ac-input" id="houseInput" placeholder="Номер будинку..." autocomplete="off" />
+            <button type="button" class="ac-clear" id="clearHouseBtn" title="Очистить">✕</button>
+          </div>
+          <div class="ac-drop" id="houseDrop"></div>
+        </div>
+      </div>
+
+      <div class="queue-row">
+        <div class="queue-controls">
+          <div class="seg-switch">
+            <button type="button" class="seg-btn active" id="qModeAutoBtn">Очередь: Авто</button>
+            <button type="button" class="seg-btn" id="qModeManualBtn">Очередь: Ручная</button>
+          </div>
+          <select class="q-select" id="queueSelect" disabled></select>
+        </div>
+        <button type="button" class="apply-addr-btn" id="applyAddrBtn">Применить</button>
+      </div>
+      <div class="addr-note" id="addrNote"></div>
+    </div>
 
     <div class="hero-card" id="heroCard">
       <div class="hero-top">
@@ -446,23 +628,9 @@
 
   <div class="modal-bg" id="settingsModal">
     <div class="modal-card">
-      <div style="font-size:16px;font-weight:700;">Настройки GitHub и ntfy</div>
-      <label>Владелец</label>
-      <input id="cfgOwner" value="Samura1ch" />
-      <label>Репозиторий</label>
-      <input id="cfgRepo" value="dtek-monitor" />
-      <label>Ветка</label>
-      <input id="cfgBranch" value="main" />
-      <label>Файл графика</label>
-      <input id="cfgPath" value="schedule.json" />
-      <label>Fine-grained Token (Read-only Contents)</label>
-      <input id="cfgToken" type="password" placeholder="github_pat_..." />
-      <label style="display:flex;align-items:center;gap:8px;margin-top:12px;cursor:pointer;">
-        <input id="cfgForce41" type="checkbox" style="width:auto;margin:0;" />
-        <span>Принудительно очередь GPV4.1 (иначе авто с сайта)</span>
-      </label>
-      <label>Тема ntfy (для ПУШТЕСТ)</label>
-      <input id="cfgNtfyTopic" placeholder="my-dtek-topic" />
+      <div style="font-size:16px;font-weight:700;">Настройки уведомлений (ntfy)</div>
+      <label>Тема ntfy (хранится только в вашем браузере)</label>
+      <input id="cfgNtfyTopic" placeholder="my-secret-ntfy-topic" autocomplete="off" />
       <div class="test-status" id="testStatus"></div>
       <div class="modal-actions">
         <button class="test-btn" type="button" id="pushTestBtn">ПУШТЕСТ</button>
@@ -486,7 +654,7 @@
         "</svg>";
       const iconUrl = "data:image/svg+xml;charset=utf-8," + encodeURIComponent(svg);
       const manifest = {
-        name: "ДТЭК Монитор — Сонячний, 43",
+        name: "ДТЭК Монитор",
         short_name: "ДТЭК Монитор",
         start_url: ".",
         scope: ".",
@@ -517,8 +685,95 @@
       installBtn.style.display = "none";
     });
 
-    const CFG_KEY = "dtek_monitor_settings_v1";
-    const CACHE_KEY = "dtek_schedule_cache_v1";
+    const CFG_KEY = "dtek_monitor_settings_v2";
+    const CACHE_KEY = "dtek_schedule_cache_v2";
+
+    // Справочник населённых пунктов и популярных улиц Днепропетровской области для автоподбора как на сайте ДТЭК
+    const DTEK_DIRECTORY = {
+      "м. Дніпро": [
+        "просп. Дмитра Яворницького",
+        "просп. Слобожанський",
+        "просп. Богдана Хмельницького",
+        "просп. Науки",
+        "вул. Робоча",
+        "вул. Титова",
+        "вул. Набережна Перемоги",
+        "ж/м Тополя-1",
+        "ж/м Тополя-2",
+        "ж/м Тополя-3",
+        "ж/м Перемога-6",
+        "ж/м Парус"
+      ],
+      "м. Кривий Ріг": [
+        "мікр. Сонячний",
+        "мікр. Східний-1",
+        "мікр. Східний-2",
+        "мікр. Східний-3",
+        "мікр. 5-й Зарічний",
+        "просп. Поштовий",
+        "просп. Гагаріна",
+        "просп. Миру",
+        "просп. Металургів",
+        "вул. Володимира Великого",
+        "вул. Едуарда Фукса",
+        "вул. Січеславська"
+      ],
+      "м. Кам'янське": [
+        "просп. Свободи",
+        "просп. Тараса Шевченка",
+        "просп. Перемоги",
+        "бул. Будівельників"
+      ],
+      "м. Нікополь": [
+        "просп. Трубників",
+        "вул. Електрометалургів",
+        "вул. Херсонська"
+      ],
+      "м. Павлоград": [
+        "вул. Дніпровська",
+        "вул. Соборна",
+        "вул. Центральна"
+      ],
+      "м. Самар": [
+        "вул. Гетьманська",
+        "вул. Сучкова"
+      ],
+      "м. Покров": [
+        "вул. Центральна",
+        "вул. Шатохіна",
+        "вул. Героїв України"
+      ],
+      "м. Жовті Води": [
+        "бул. Свободи",
+        "вул. Козацької Слави"
+      ],
+      "м. Марганець": [
+        "вул. Єдності",
+        "вул. Київська"
+      ],
+      "м. Підгороднє": [
+        "вул. Центральна",
+        "вул. Шосейна"
+      ],
+      "м. Перещепине": [
+        "вул. Шевченка"
+      ],
+      "м. П'ятихатки": [
+        "вул. Садова"
+      ],
+      "м. Шахтарське": [
+        "вул. Ювілейна"
+      ]
+    };
+
+    const ALL_GPV_QUEUES = [
+      "GPV1.1", "GPV1.2",
+      "GPV2.1", "GPV2.2",
+      "GPV3.1", "GPV3.2",
+      "GPV4.1", "GPV4.2",
+      "GPV5.1", "GPV5.2",
+      "GPV6.1", "GPV6.2"
+    ];
 
     const DESC_MAP = {
       yes: "Подача электроэнергии по графику",
@@ -544,11 +799,28 @@
     let selectedTs = null;
 
     function readCfg() {
-      try { return JSON.parse(localStorage.getItem(CFG_KEY)) || {}; }
-      catch { return {}; }
+      try {
+        return Object.assign(
+          {
+            addrMode: "auto",
+            queueMode: "auto",
+            manualQueue: "GPV4.1",
+            city: "",
+            street: "",
+            house: "",
+            ntfyTopic: "",
+            finderOpen: true
+          },
+          JSON.parse(localStorage.getItem(CFG_KEY)) || {}
+        );
+      } catch {
+        return { addrMode: "auto", queueMode: "auto", manualQueue: "GPV4.1", finderOpen: true };
+      }
     }
-    function writeCfg(v) {
-      localStorage.setItem(CFG_KEY, JSON.stringify(v));
+    function writeCfg(patch) {
+      const next = Object.assign(readCfg(), patch);
+      localStorage.setItem(CFG_KEY, JSON.stringify(next));
+      return next;
     }
     function saveCache(obj) {
       try { localStorage.setItem(CACHE_KEY, JSON.stringify(obj)); }
@@ -558,6 +830,226 @@
       try { return JSON.parse(localStorage.getItem(CACHE_KEY)); }
       catch { return null; }
     }
+
+    function escapeHtml(str) {
+      return String(str).replace(/[&<>"']/g, (m) => ({
+        "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"
+      }[m]));
+    }
+
+    function highlightMatch(text, query) {
+      const q = (query || "").trim();
+      if (!q) return escapeHtml(text);
+      const idx = text.toLowerCase().indexOf(q.toLowerCase());
+      if (idx === -1) return escapeHtml(text);
+      return (
+        escapeHtml(text.slice(0, idx)) +
+        "<strong>" + escapeHtml(text.slice(idx, idx + q.length)) + "</strong>" +
+        escapeHtml(text.slice(idx + q.length))
+      );
+    }
+
+    function populateQueueSelect(availableQueues, selectedQueue) {
+      const sel = document.getElementById("queueSelect");
+      const list = availableQueues && availableQueues.length ? availableQueues : ALL_GPV_QUEUES;
+      sel.innerHTML = "";
+      list.forEach((q) => {
+        const opt = document.createElement("option");
+        opt.value = q;
+        opt.textContent = q;
+        if (q === selectedQueue) opt.selected = true;
+        sel.appendChild(opt);
+      });
+    }
+
+    function syncFinderUI() {
+      const cfg = readCfg();
+      const isAutoAddr = cfg.addrMode !== "manual";
+      const isAutoQueue = cfg.queueMode !== "manual";
+
+      document.getElementById("addrModeAutoBtn").classList.toggle("active", isAutoAddr);
+      document.getElementById("addrModeManualBtn").classList.toggle("active", !isAutoAddr);
+
+      document.getElementById("qModeAutoBtn").classList.toggle("active", isAutoQueue);
+      document.getElementById("qModeManualBtn").classList.toggle("active", !isAutoQueue);
+      document.getElementById("queueSelect").disabled = isAutoQueue;
+
+      const serverParts = dataObj?.address_parts || {};
+      const cityVal = cfg.city || serverParts.city || "";
+      const streetVal = cfg.street || serverParts.street || "";
+      const houseVal = cfg.house || serverParts.house || "";
+
+      if (!document.getElementById("cityInput").value && cityVal) {
+        document.getElementById("cityInput").value = cityVal;
+      }
+      if (!document.getElementById("streetInput").value && streetVal) {
+        document.getElementById("streetInput").value = streetVal;
+      }
+      if (!document.getElementById("houseInput").value && houseVal) {
+        document.getElementById("houseInput").value = houseVal;
+      }
+
+      const displayAddr = [cityVal, streetVal, houseVal].filter(Boolean).join(", ");
+      if (displayAddr) {
+        document.getElementById("addrTitle").textContent = displayAddr;
+      }
+
+      const noteEl = document.getElementById("addrNote");
+      const serverAddr = dataObj?.address || "";
+      if (serverAddr && displayAddr && serverAddr !== displayAddr) {
+        noteEl.textContent = `В schedule.json сейчас загружен адрес: ${serverAddr}. Чтобы парсер обновил данные под новый адрес, задай DTEK_CITY / DTEK_STREET / DTEK_HOUSE в GitHub Secrets/Variables.`;
+      } else {
+        noteEl.textContent = isAutoAddr
+          ? "Режим автоподбора: выбери город, улицу и дом из списка подсказок или переключи на ручной ввод."
+          : "Ручной режим: введи любой населённый пункт, улицу и номер дома и нажми «Применить».";
+      }
+    }
+
+    function setupAutocomplete(inputId, dropId, clearBtnId, getOptionsFn, onPickFn) {
+      const input = document.getElementById(inputId);
+      const drop = document.getElementById(dropId);
+      const clearBtn = document.getElementById(clearBtnId);
+
+      function renderDrop() {
+        if (readCfg().addrMode === "manual") {
+          drop.classList.remove("open");
+          return;
+        }
+        const q = input.value.trim().toLowerCase();
+        const items = getOptionsFn().filter((item) => !q || item.toLowerCase().includes(q));
+        if (!items.length) {
+          drop.classList.remove("open");
+          return;
+        }
+        drop.innerHTML = "";
+        items.slice(0, 30).forEach((item) => {
+          const div = document.createElement("div");
+          div.className = "ac-item";
+          div.innerHTML = highlightMatch(item, input.value);
+          div.onmousedown = (e) => {
+            e.preventDefault();
+            input.value = item;
+            drop.classList.remove("open");
+            if (onPickFn) onPickFn(item);
+          };
+          drop.appendChild(div);
+        });
+        drop.classList.add("open");
+      }
+
+      input.addEventListener("focus", renderDrop);
+      input.addEventListener("input", renderDrop);
+      input.addEventListener("blur", () => setTimeout(() => drop.classList.remove("open"), 150));
+      clearBtn.addEventListener("click", () => {
+        input.value = "";
+        input.focus();
+        renderDrop();
+      });
+    }
+
+    setupAutocomplete(
+      "cityInput",
+      "cityDrop",
+      "clearCityBtn",
+      () => {
+        const cities = new Set(Object.keys(DTEK_DIRECTORY));
+        if (dataObj?.address_parts?.city) cities.add(dataObj.address_parts.city);
+        return Array.from(cities);
+      },
+      () => {
+        document.getElementById("streetInput").value = "";
+        document.getElementById("houseInput").value = "";
+      }
+    );
+
+    setupAutocomplete(
+      "streetInput",
+      "streetDrop",
+      "clearStreetBtn",
+      () => {
+        const city = document.getElementById("cityInput").value.trim();
+        const streets = new Set(DTEK_DIRECTORY[city] || []);
+        if (dataObj?.address_parts?.street && (!city || dataObj.address_parts.city === city)) {
+          streets.add(dataObj.address_parts.street);
+        }
+        return Array.from(streets);
+      },
+      () => {
+        document.getElementById("houseInput").value = "";
+      }
+    );
+
+    setupAutocomplete(
+      "houseInput",
+      "houseDrop",
+      "clearHouseBtn",
+      () => {
+        const houses = new Set(dataObj?.street_houses || []);
+        if (dataObj?.address_parts?.house) houses.add(dataObj.address_parts.house);
+        if (!houses.size) {
+          ["1", "2", "3", "5", "10", "12", "15", "20", "25", "43"].forEach((h) => houses.add(h));
+        }
+        return Array.from(houses);
+      },
+      null
+    );
+
+    document.getElementById("addrModeAutoBtn").onclick = () => {
+      writeCfg({ addrMode: "auto" });
+      syncFinderUI();
+    };
+    document.getElementById("addrModeManualBtn").onclick = () => {
+      writeCfg({ addrMode: "manual" });
+      document.getElementById("cityDrop").classList.remove("open");
+      document.getElementById("streetDrop").classList.remove("open");
+      document.getElementById("houseDrop").classList.remove("open");
+      syncFinderUI();
+    };
+
+    document.getElementById("qModeAutoBtn").onclick = () => {
+      writeCfg({ queueMode: "auto" });
+      if (dataObj) applyPayload(dataObj, document.getElementById("modeChip").classList.contains("offline"));
+      else syncFinderUI();
+    };
+    document.getElementById("qModeManualBtn").onclick = () => {
+      const sel = document.getElementById("queueSelect");
+      writeCfg({ queueMode: "manual", manualQueue: sel.value || groupCode });
+      if (dataObj) applyPayload(dataObj, document.getElementById("modeChip").classList.contains("offline"));
+      else syncFinderUI();
+    };
+    document.getElementById("queueSelect").onchange = (e) => {
+      writeCfg({ queueMode: "manual", manualQueue: e.target.value });
+      if (dataObj) applyPayload(dataObj, document.getElementById("modeChip").classList.contains("offline"));
+    };
+
+    document.getElementById("applyAddrBtn").onclick = () => {
+      const city = document.getElementById("cityInput").value.trim();
+      const street = document.getElementById("streetInput").value.trim();
+      const house = document.getElementById("houseInput").value.trim();
+      const qMode = readCfg().queueMode;
+      const manualQueue = document.getElementById("queueSelect").value;
+      writeCfg({ city, street, house, manualQueue });
+      if (dataObj) {
+        applyPayload(dataObj, document.getElementById("modeChip").classList.contains("offline"));
+      } else {
+        syncFinderUI();
+      }
+      if (qMode === "manual") {
+        document.getElementById("queueChip").textContent = `Очередь ${manualQueue}`;
+      }
+    };
+
+    document.getElementById("finderToggleBtn").onclick = () => {
+      const card = document.getElementById("finderCard");
+      const hidden = card.style.display === "none";
+      card.style.display = hidden ? "block" : "none";
+      writeCfg({ finderOpen: hidden });
+    };
+    document.getElementById("queueChipBtn").onclick = () => {
+      const card = document.getElementById("finderCard");
+      card.style.display = "block";
+      writeCfg({ finderOpen: true });
+    };
 
     function parseDtekDateTime(str) {
       if (!str || typeof str !== "string") return null;
@@ -613,20 +1105,32 @@
 
     function applyPayload(json, fromCache) {
       dataObj = json;
-      const force41 = Boolean(readCfg().force41);
-      const reasons = json?.house_data?.sub_type_reason || ["GPV4.1"];
-      groupCode = force41
-        ? "GPV4.1"
-        : (reasons.includes("GPV4.1") ? "GPV4.1" : (reasons[0] || "GPV4.1"));
+      const cfg = readCfg();
 
       const factData = json?.fact?.data || {};
       const keys = Object.keys(factData).sort();
       const todayKey = String(json?.fact?.today || keys[0] || "");
+      const availableQueues = Object.keys(factData[todayKey] || {}).sort();
+
+      const reasons = json?.house_data?.sub_type_reason || [];
+      const autoQueue = reasons[0] || availableQueues[0] || "GPV4.1";
+
+      if (cfg.queueMode === "manual" && cfg.manualQueue) {
+        groupCode = cfg.manualQueue;
+      } else {
+        groupCode = autoQueue;
+      }
+
+      populateQueueSelect(availableQueues.length ? availableQueues : ALL_GPV_QUEUES, groupCode);
+      syncFinderUI();
+
       if (!selectedTs || !factData[selectedTs]) {
         selectedTs = todayKey || keys[0] || null;
       }
 
-      document.getElementById("queueChip").textContent = `Очередь ${groupCode}`;
+      const modeLabel = cfg.queueMode === "manual" ? "ручн." : "авто";
+      document.getElementById("queueChip").textContent = `Очередь ${groupCode} (${modeLabel})`;
+
       const modeChip = document.getElementById("modeChip");
       modeChip.textContent = fromCache ? "Из кэша (офлайн)" : "Данные ДТЭК";
       modeChip.className = fromCache ? "chip offline" : "chip live";
@@ -644,19 +1148,9 @@
     }
 
     async function fetchSchedule() {
-      const cfg = readCfg();
-      const owner = cfg.owner || "Samura1ch";
-      const repo = cfg.repo || "dtek-monitor";
-      const branch = cfg.branch || "main";
-      const filePath = cfg.path || "schedule.json";
-      const token = cfg.token || "";
-
-      const url = `https://api.github.com/repos/${owner}/${repo}/contents/${filePath}?ref=${branch}&ts=${Date.now()}`;
-      const headers = { Accept: "application/vnd.github.v3.raw" };
-      if (token) headers.Authorization = `Bearer ${token}`;
-
+      const url = `./schedule.json?ts=${Date.now()}`;
       try {
-        const res = await fetch(url, { headers });
+        const res = await fetch(url, { cache: "no-store" });
         if (!res.ok) throw new Error(`HTTP ${res.status}`);
         const json = await res.json();
         saveCache(json);
@@ -666,7 +1160,9 @@
         if (cached) {
           applyPayload(cached, true);
         } else {
-          document.getElementById("updatedLine").textContent = `Нет связи и кэша (${err.message}). Проверь токен в ⚙`;
+          populateQueueSelect(ALL_GPV_QUEUES, readCfg().manualQueue || "GPV4.1");
+          syncFinderUI();
+          document.getElementById("updatedLine").textContent = `Нет связи и кэша (${err.message}). Проверь публикацию schedule.json`;
         }
       }
     }
@@ -959,6 +1455,7 @@
         const subType = (house.sub_type || "Стабілізаційне відключення").trim();
         const startDate = (house.start_date || "13:02 29.11.2026").trim();
         const endDate = (house.end_date || "17:01 29.11.2026").trim();
+        const addrLabel = document.getElementById("addrTitle").textContent || "Выбранный адрес";
 
         const factData = dataObj?.fact?.data || {};
         const keys = Object.keys(factData).sort();
@@ -977,8 +1474,8 @@
 
         await sendTestPush(
           topic,
-          "ДТЭК: Авария / статус по Сонячному 43",
-          `Адрес: мікр. Сонячний, 43 · ${groupCode}\nСтатус/авария: ${subType}\nНачало: ${startDate}\nВключение: ${endDate}`,
+          "ДТЭК: Авария / статус по адресу",
+          `Адрес: ${addrLabel} · ${groupCode}\nСтатус/авария: ${subType}\nНачало: ${startDate}\nВключение: ${endDate}`,
           "urgent",
           "rotating_light,zap"
         );
@@ -986,7 +1483,7 @@
         await sendTestPush(
           topic,
           `ДТЭК: Изменение графика (${todayLabel.replace(/^Сегодня\s*/, "").replace(/[()]/g, "") || "сегодня"})`,
-          `Адрес: мікр. Сонячний, 43 · ${groupCode}\n` + formatDayIntervalsText(todayHours, todayLabel),
+          `Адрес: ${addrLabel} · ${groupCode}\n` + formatDayIntervalsText(todayHours, todayLabel),
           "high",
           "zap,warning"
         );
@@ -994,12 +1491,12 @@
         await sendTestPush(
           topic,
           `ДТЭК: График на завтра (${tomorrowDateStr})`,
-          `Адрес: мікр. Сонячний, 43 · ${groupCode}\n` + formatDayIntervalsText(tomorrowHours, `Интервалы на ${tomorrowDateStr}`),
+          `Адрес: ${addrLabel} · ${groupCode}\n` + formatDayIntervalsText(tomorrowHours, `Интервалы на ${tomorrowDateStr}`),
           "high",
           "calendar,zap"
         );
 
-        statusEl.textContent = `Отправлено 3 тестовых пуша в тему "${topic}".`;
+        statusEl.textContent = "Отправлено 3 тестовых пуша в указанную тему.";
       } catch (err) {
         statusEl.textContent = `Ошибка отправки: ${err?.message || "сеть недоступна"}`;
       } finally {
@@ -1009,12 +1506,6 @@
 
     document.getElementById("settingsBtn").onclick = () => {
       const cfg = readCfg();
-      document.getElementById("cfgOwner").value = cfg.owner || "Samura1ch";
-      document.getElementById("cfgRepo").value = cfg.repo || "dtek-monitor";
-      document.getElementById("cfgBranch").value = cfg.branch || "main";
-      document.getElementById("cfgPath").value = cfg.path || "schedule.json";
-      document.getElementById("cfgToken").value = cfg.token || "";
-      document.getElementById("cfgForce41").checked = Boolean(cfg.force41);
       document.getElementById("cfgNtfyTopic").value = cfg.ntfyTopic || "";
       document.getElementById("testStatus").textContent = "";
       document.getElementById("settingsModal").classList.add("show");
@@ -1024,18 +1515,17 @@
     };
     document.getElementById("saveBtn").onclick = () => {
       writeCfg({
-        owner: document.getElementById("cfgOwner").value.trim(),
-        repo: document.getElementById("cfgRepo").value.trim(),
-        branch: document.getElementById("cfgBranch").value.trim(),
-        path: document.getElementById("cfgPath").value.trim(),
-        token: document.getElementById("cfgToken").value.trim(),
-        force41: document.getElementById("cfgForce41").checked,
         ntfyTopic: document.getElementById("cfgNtfyTopic").value.trim()
       });
       document.getElementById("settingsModal").classList.remove("show");
-      if (dataObj) applyPayload(dataObj, modeChip.classList.contains("offline"));
-      fetchSchedule();
     };
+
+    const initCfg = readCfg();
+    if (initCfg.finderOpen === false) {
+      document.getElementById("finderCard").style.display = "none";
+    }
+    populateQueueSelect(ALL_GPV_QUEUES, initCfg.manualQueue || "GPV4.1");
+    syncFinderUI();
 
     const cachedInit = loadCache();
     if (cachedInit) applyPayload(cachedInit, true);
