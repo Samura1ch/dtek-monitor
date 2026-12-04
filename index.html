@@ -7,8 +7,8 @@
   <meta name="mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
-  <meta name="apple-mobile-web-app-title" content="ДТЭК Монитор" />
-  <title>ДТЭК Монитор</title>
+  <meta name="apple-mobile-web-app-title" content="ДТЭК График" />
+  <title>ДТЭК График</title>
   <link
     rel="apple-touch-icon"
     href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 180 180'%3E%3Crect width='180' height='180' rx='40' fill='%23070b0a'/%3E%3Ccircle cx='90' cy='90' r='58' fill='%230f221b' stroke='%2310b981' stroke-width='4'/%3E%3Cpath d='M98 38L54 96h32l-4 46 44-58H94l4-46z' fill='%2334d399'/%3E%3C/svg%3E"
@@ -67,12 +67,6 @@
       background: rgba(59, 130, 246, 0.16);
       border-color: rgba(96, 165, 250, 0.35);
       color: #93c5fd;
-      cursor: default;
-    }
-    .chip.warn {
-      background: var(--amber-soft);
-      border-color: rgba(234, 179, 8, 0.45);
-      color: #fde047;
       cursor: default;
     }
     .icon-actions { display: flex; gap: 8px; }
@@ -142,12 +136,12 @@
     .ac-input-box { position: relative; display: flex; align-items: center; }
     .ac-input {
       width: 100%;
-      padding: 10px 32px 10px 12px;
+      padding: 11px 32px 11px 12px;
       border-radius: 12px;
       border: 1px solid var(--line);
       background: var(--bg);
       color: var(--text);
-      font-size: 13px;
+      font-size: 14px;
     }
     .ac-input:focus { outline: none; border-color: var(--green-border); }
     .ac-clear {
@@ -166,7 +160,7 @@
       left: 0;
       right: 0;
       top: calc(100% + 4px);
-      max-height: 190px;
+      max-height: 200px;
       overflow-y: auto;
       background: #121a17;
       border: 1px solid var(--line);
@@ -176,8 +170,8 @@
     }
     .ac-drop.open { display: block; }
     .ac-item {
-      padding: 9px 12px;
-      font-size: 13px;
+      padding: 10px 12px;
+      font-size: 14px;
       cursor: pointer;
       border-bottom: 1px solid rgba(255, 255, 255, 0.04);
     }
@@ -197,7 +191,7 @@
     }
     .queue-controls { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
     .q-select {
-      padding: 6px 10px;
+      padding: 7px 10px;
       border-radius: 10px;
       border: 1px solid var(--line);
       background: var(--bg);
@@ -207,15 +201,16 @@
     }
     .q-select:disabled { opacity: 0.5; }
     .apply-addr-btn {
-      background: var(--green-soft);
-      border: 1px solid var(--green-border);
-      color: #34d399;
+      background: var(--green);
+      border: none;
+      color: #04120d;
       border-radius: 10px;
-      padding: 6px 12px;
-      font-size: 12px;
+      padding: 8px 14px;
+      font-size: 13px;
       font-weight: 700;
       cursor: pointer;
     }
+    .apply-addr-btn:disabled { opacity: 0.55; cursor: wait; }
     .addr-note {
       font-size: 11px;
       color: var(--muted);
@@ -441,79 +436,23 @@
     }
     .h-badge.off { background: var(--red-soft); color: #fda4af; }
     .h-badge.part { background: var(--amber-soft); color: #fde047; }
-
-    .modal-bg {
-      display: none;
-      position: fixed;
-      inset: 0;
-      background: rgba(0, 0, 0, 0.78);
-      padding: 16px;
-      align-items: center;
-      justify-content: center;
-      z-index: 20;
-    }
-    .modal-bg.show { display: flex; }
-    .modal-card {
-      width: 100%;
-      max-width: 420px;
-      background: var(--card);
-      border: 1px solid var(--line);
-      border-radius: 18px;
-      padding: 18px;
-    }
-    label { display: block; font-size: 12px; color: var(--muted); margin-top: 10px; margin-bottom: 4px; }
-    input {
-      width: 100%;
-      padding: 10px 12px;
-      border-radius: 10px;
-      border: 1px solid var(--line);
-      background: var(--bg);
-      color: var(--text);
-    }
-    .test-status {
-      font-size: 12px;
-      color: var(--muted);
-      margin-top: 10px;
-      min-height: 16px;
-    }
-    .test-btn {
-      background: var(--card-2);
-      color: #93c5fd;
-      border: 1px solid rgba(96, 165, 250, 0.35);
-      border-radius: 10px;
-      padding: 9px 12px;
-      font-weight: 700;
-      cursor: pointer;
-    }
-    .modal-actions { display: flex; justify-content: space-between; align-items: center; gap: 8px; margin-top: 16px; }
-    .modal-right { display: flex; gap: 8px; }
-    .save-btn {
-      background: var(--green);
-      color: #04120d;
-      border: none;
-      border-radius: 10px;
-      padding: 9px 14px;
-      font-weight: 700;
-      cursor: pointer;
-    }
   </style>
 </head>
 <body>
   <div class="app">
     <div class="top-chips">
       <div class="chips-left">
-        <span class="chip" id="queueChipBtn" title="Выбрать очередь"><span class="dot"></span><span id="queueChip">Очередь —</span></span>
-        <span class="chip warn" id="modeChip">Локальный режим</span>
+        <span class="chip" id="queueChipBtn" title="Изменить очередь"><span class="dot"></span><span id="queueChip">Очередь —</span></span>
+        <span class="chip live" id="modeChip">ДТЭК Онлайн</span>
       </div>
       <div class="icon-actions">
-        <button class="round-btn install-btn" id="installBtn" style="display:none;" title="Установить приложение">Установить</button>
-        <button class="round-btn" id="finderToggleBtn" title="Адрес и очередь">📍</button>
-        <button class="round-btn" id="settingsBtn" title="Настройки ntfy">⚙</button>
+        <button class="round-btn install-btn" id="installBtn" style="display:none;" title="Установить">Установить</button>
+        <button class="round-btn" id="finderToggleBtn" title="Адрес">📍</button>
       </div>
     </div>
 
-    <h1 class="addr-title" id="addrTitle">Адрес не задан</h1>
-    <div class="addr-sub" id="updatedLine">Введите адрес с нуля — данные хранятся только локально</div>
+    <h1 class="addr-title" id="addrTitle">Укажите свой адрес</h1>
+    <div class="addr-sub" id="updatedLine">Выберите город, улицу и дом ниже</div>
 
     <div class="finder-card" id="finderCard">
       <div class="finder-head">
@@ -526,27 +465,27 @@
 
       <div class="addr-grid">
         <div class="ac-wrap">
-          <label class="ac-label">Введіть нас. пункт</label>
+          <label class="ac-label">Населённый пункт</label>
           <div class="ac-input-box">
-            <input class="ac-input" id="cityInput" placeholder="Почніть вводити дані українською..." autocomplete="off" />
+            <input class="ac-input" id="cityInput" placeholder="Например: м. Кривий Ріг" autocomplete="off" />
             <button type="button" class="ac-clear" id="clearCityBtn" title="Очистить">✕</button>
           </div>
           <div class="ac-drop" id="cityDrop"></div>
         </div>
 
         <div class="ac-wrap">
-          <label class="ac-label">Введіть вулицю</label>
+          <label class="ac-label">Улица</label>
           <div class="ac-input-box">
-            <input class="ac-input" id="streetInput" placeholder="Почніть вводити вулицю..." autocomplete="off" />
+            <input class="ac-input" id="streetInput" placeholder="Например: мікр. Сонячний" autocomplete="off" />
             <button type="button" class="ac-clear" id="clearStreetBtn" title="Очистить">✕</button>
           </div>
           <div class="ac-drop" id="streetDrop"></div>
         </div>
 
         <div class="ac-wrap">
-          <label class="ac-label">Номер будинку</label>
+          <label class="ac-label">Номер дома</label>
           <div class="ac-input-box">
-            <input class="ac-input" id="houseInput" placeholder="Номер будинку..." autocomplete="off" />
+            <input class="ac-input" id="houseInput" placeholder="Например: 43" autocomplete="off" />
             <button type="button" class="ac-clear" id="clearHouseBtn" title="Очистить">✕</button>
           </div>
           <div class="ac-drop" id="houseDrop"></div>
@@ -557,13 +496,13 @@
         <div class="queue-controls">
           <div class="seg-switch">
             <button type="button" class="seg-btn active" id="qModeAutoBtn">Очередь: Авто</button>
-            <button type="button" class="seg-btn" id="qModeManualBtn">Очередь: Ручная</button>
+            <button type="button" class="seg-btn" id="qModeManualBtn">Ручная</button>
           </div>
           <select class="q-select" id="queueSelect" disabled></select>
         </div>
-        <button type="button" class="apply-addr-btn" id="applyAddrBtn">Применить</button>
+        <button type="button" class="apply-addr-btn" id="applyAddrBtn">Показать график</button>
       </div>
-      <div class="addr-note" id="addrNote">Данные вводятся вручную и сохраняются только в localStorage этого браузера.</div>
+      <div class="addr-note" id="addrNote">Адрес сохранится только в вашем браузере.</div>
     </div>
 
     <div class="hero-card" id="heroCard">
@@ -575,7 +514,7 @@
       <div class="reason-line" id="reasonLine"></div>
       <div class="big-timer" id="bigTimer">--:--:--</div>
       <div class="bar-meta">
-        <span id="barLeftText">Ожидание данных по адресу...</span>
+        <span id="barLeftText">Введите адрес сверху</span>
         <span id="barPctText">0%</span>
       </div>
       <div class="bar-track">
@@ -620,25 +559,11 @@
     <div class="hour-list" id="hourList"></div>
   </div>
 
-  <div class="modal-bg" id="settingsModal">
-    <div class="modal-card">
-      <div style="font-size:16px;font-weight:700;">Локальные настройки ntfy</div>
-      <label>Тема ntfy (хранится только в localStorage)</label>
-      <input id="cfgNtfyTopic" placeholder="Введите свою тему ntfy..." autocomplete="off" />
-      <div class="test-status" id="testStatus"></div>
-      <div class="modal-actions">
-        <button class="test-btn" type="button" id="pushTestBtn">ПУШТЕСТ</button>
-        <div class="modal-right">
-          <button class="round-btn" type="button" style="width:auto;border-radius:10px;padding:0 12px;" id="cancelBtn">Закрыть</button>
-          <button class="save-btn" type="button" id="saveBtn">Сохранить</button>
-        </div>
-      </div>
-    </div>
-  </div>
-
   <script>
-    let deferredInstallPrompt = null;
+    // Вставь сюда ссылку на свой задеплоенный Cloudflare Worker
+    const DTEK_API_URL = "https://ВАШ-ВОРКЕР.workers.dev";
 
+    let deferredInstallPrompt = null;
     (function initPwa() {
       const svg =
         "<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 512 512'>" +
@@ -648,8 +573,8 @@
         "</svg>";
       const iconUrl = "data:image/svg+xml;charset=utf-8," + encodeURIComponent(svg);
       const manifest = {
-        name: "ДТЭК Монитор",
-        short_name: "ДТЭК Монитор",
+        name: "ДТЭК График",
+        short_name: "ДТЭК График",
         start_url: ".",
         scope: ".",
         display: "standalone",
@@ -679,85 +604,33 @@
       installBtn.style.display = "none";
     });
 
-    const STATE_KEY = "dtek_local_user_state_v1";
+    const STATE_KEY = "dtek_public_user_state_v1";
 
     const DTEK_DIRECTORY = {
       "м. Дніпро": [
-        "просп. Дмитра Яворницького",
-        "просп. Слобожанський",
-        "просп. Богдана Хмельницького",
-        "просп. Науки",
-        "вул. Робоча",
-        "вул. Титова",
-        "вул. Набережна Перемоги",
-        "ж/м Тополя-1",
-        "ж/м Тополя-2",
-        "ж/м Тополя-3",
-        "ж/м Перемога-6",
-        "ж/м Парус"
+        "просп. Дмитра Яворницького", "просп. Слобожанський", "просп. Богдана Хмельницького",
+        "просп. Науки", "вул. Робоча", "вул. Титова", "вул. Набережна Перемоги",
+        "ж/м Тополя-1", "ж/м Тополя-2", "ж/м Тополя-3", "ж/м Перемога-6", "ж/м Парус"
       ],
       "м. Кривий Ріг": [
-        "мікр. Сонячний",
-        "мікр. Східний-1",
-        "мікр. Східний-2",
-        "мікр. Східний-3",
-        "мікр. 5-й Зарічний",
-        "просп. Поштовий",
-        "просп. Гагаріна",
-        "просп. Миру",
-        "просп. Металургів",
-        "вул. Володимира Великого",
-        "вул. Едуарда Фукса",
-        "вул. Січеславська"
+        "мікр. Сонячний", "мікр. Східний-1", "мікр. Східний-2", "мікр. Східний-3",
+        "мікр. 5-й Зарічний", "просп. Поштовий", "просп. Гагаріна", "просп. Миру",
+        "просп. Металургів", "вул. Володимира Великого", "вул. Едуарда Фукса", "вул. Січеславська"
       ],
-      "м. Кам'янське": [
-        "просп. Свободи",
-        "просп. Тараса Шевченка",
-        "просп. Перемоги",
-        "бул. Будівельників"
-      ],
-      "м. Нікополь": [
-        "просп. Трубників",
-        "вул. Електрометалургів",
-        "вул. Херсонська"
-      ],
-      "м. Павлоград": [
-        "вул. Дніпровська",
-        "вул. Соборна",
-        "вул. Центральна"
-      ],
-      "м. Покров": [
-        "вул. Центральна",
-        "вул. Шатохіна",
-        "вул. Героїв України"
-      ],
-      "м. Жовті Води": [
-        "бул. Свободи",
-        "вул. Козацької Слави"
-      ],
-      "м. Марганець": [
-        "вул. Єдності",
-        "вул. Київська"
-      ],
-      "м. Підгороднє": [
-        "вул. Центральна",
-        "вул. Шосейна"
-      ],
-      "м. Перещепине": [
-        "вул. Шевченка"
-      ],
-      "м. П'ятихатки": [
-        "вул. Садова"
-      ]
+      "м. Кам'янське": ["просп. Свободи", "просп. Тараса Шевченка", "просп. Перемоги", "бул. Будівельників"],
+      "м. Нікополь": ["просп. Трубників", "вул. Електрометалургів", "вул. Херсонська"],
+      "м. Павлоград": ["вул. Дніпровська", "вул. Соборна", "вул. Центральна"],
+      "м. Покров": ["вул. Центральна", "вул. Шатохіна", "вул. Героїв України"],
+      "м. Жовті Води": ["бул. Свободи", "вул. Козацької Слави"],
+      "м. Марганець": ["вул. Єдності", "вул. Київська"],
+      "м. Підгороднє": ["вул. Центральна", "вул. Шосейна"],
+      "м. Перещепине": ["вул. Шевченка"],
+      "м. П'ятихатки": ["вул. Садова"]
     };
 
     const ALL_GPV_QUEUES = [
-      "GPV1.1", "GPV1.2",
-      "GPV2.1", "GPV2.2",
-      "GPV3.1", "GPV3.2",
-      "GPV4.1", "GPV4.2",
-      "GPV5.1", "GPV5.2",
-      "GPV6.1", "GPV6.2"
+      "GPV1.1", "GPV1.2", "GPV2.1", "GPV2.2", "GPV3.1", "GPV3.2",
+      "GPV4.1", "GPV4.2", "GPV5.1", "GPV5.2", "GPV6.1", "GPV6.2"
     ];
 
     const DESC_MAP = {
@@ -794,23 +667,12 @@
             city: "",
             street: "",
             house: "",
-            ntfyTopic: "",
             finderOpen: true
           },
           JSON.parse(localStorage.getItem(STATE_KEY)) || {}
         );
       } catch {
-        return {
-          addrMode: "auto",
-          queueMode: "auto",
-          manualQueue: "",
-          autoDetectedQueue: "",
-          city: "",
-          street: "",
-          house: "",
-          ntfyTopic: "",
-          finderOpen: true
-        };
+        return { addrMode: "auto", queueMode: "auto", manualQueue: "", autoDetectedQueue: "", city: "", street: "", house: "", finderOpen: true };
       }
     }
 
@@ -839,10 +701,9 @@
     }
 
     function getActiveQueue(st) {
-      if (st.queueMode === "manual") {
-        return st.manualQueue || st.autoDetectedQueue || "";
-      }
-      return st.autoDetectedQueue || st.manualQueue || "";
+      return st.queueMode === "manual"
+        ? (st.manualQueue || st.autoDetectedQueue || "")
+        : (st.autoDetectedQueue || st.manualQueue || "");
     }
 
     function syncQueueSelect() {
@@ -880,7 +741,7 @@
       document.getElementById("qModeManualBtn").classList.toggle("active", !isAutoQueue);
 
       const addrStr = [st.city, st.street, st.house].filter(Boolean).join(", ");
-      document.getElementById("addrTitle").textContent = addrStr || "Адрес не задан";
+      document.getElementById("addrTitle").textContent = addrStr || "Укажите свой адрес";
 
       const q = getActiveQueue(st);
       const qModeTag = st.queueMode === "manual" ? "ручн." : "авто";
@@ -931,39 +792,21 @@
       });
     }
 
-    setupAutocomplete(
-      "cityInput",
-      "cityDrop",
-      "clearCityBtn",
-      () => Object.keys(DTEK_DIRECTORY),
-      () => {
-        document.getElementById("streetInput").value = "";
-        document.getElementById("houseInput").value = "";
-        knownHouses = [];
-      }
-    );
+    setupAutocomplete("cityInput", "cityDrop", "clearCityBtn", () => Object.keys(DTEK_DIRECTORY), () => {
+      document.getElementById("streetInput").value = "";
+      document.getElementById("houseInput").value = "";
+      knownHouses = [];
+    });
 
-    setupAutocomplete(
-      "streetInput",
-      "streetDrop",
-      "clearStreetBtn",
-      () => {
-        const city = document.getElementById("cityInput").value.trim();
-        return DTEK_DIRECTORY[city] || Object.values(DTEK_DIRECTORY).flat();
-      },
-      () => {
-        document.getElementById("houseInput").value = "";
-        knownHouses = [];
-      }
-    );
+    setupAutocomplete("streetInput", "streetDrop", "clearStreetBtn", () => {
+      const city = document.getElementById("cityInput").value.trim();
+      return DTEK_DIRECTORY[city] || Object.values(DTEK_DIRECTORY).flat();
+    }, () => {
+      document.getElementById("houseInput").value = "";
+      knownHouses = [];
+    });
 
-    setupAutocomplete(
-      "houseInput",
-      "houseDrop",
-      "clearHouseBtn",
-      () => knownHouses,
-      null
-    );
+    setupAutocomplete("houseInput", "houseDrop", "clearHouseBtn", () => knownHouses, null);
 
     document.getElementById("addrModeAutoBtn").onclick = () => {
       writeState({ addrMode: "auto" });
@@ -1005,94 +848,77 @@
       writeState({ finderOpen: true });
     };
 
-    async function queryDtekDirect(city, street, house) {
-      const endpoint = "https://www.dtek-dnem.com.ua/ua/ajax";
-      const pageRes = await fetch("https://www.dtek-dnem.com.ua/ua/shutdowns", { mode: "cors" });
-      const htmlText = await pageRes.text();
-      const match = htmlText.match(/name="csrf-token"\s+content="([^"]+)"/i);
-      const csrf = match ? match[1] : "";
-
-      const params = new URLSearchParams();
-      params.append("method", "getHomeNum");
-      params.append("data[0][name]", "city");
-      params.append("data[0][value]", city);
-      params.append("data[1][name]", "street");
-      params.append("data[1][value]", street);
-      params.append("data[2][name]", "updateFact");
-      params.append("data[2][value]", new Date().toLocaleDateString("uk-UA"));
-
-      const headers = {
-        "Content-Type": "application/x-www-form-urlencoded; charset=UTF-8",
-        "X-Requested-With": "XMLHttpRequest"
-      };
-      if (csrf) headers["X-CSRF-Token"] = csrf;
-
-      const ajaxRes = await fetch(endpoint, {
-        method: "POST",
-        mode: "cors",
-        headers,
-        body: params.toString()
-      });
-      if (!ajaxRes.ok) throw new Error(`HTTP ${ajaxRes.status}`);
-      const json = await ajaxRes.json();
-      const housesObj = json?.data || {};
-      knownHouses = Object.keys(housesObj).sort();
-
-      const houseInfo = house ? (housesObj[house] || null) : null;
-      const reasons = houseInfo?.sub_type_reason || [];
-      const detectedQ = reasons[0] || "";
-
-      return {
-        houseInfo,
-        detectedQ,
-        fact: json?.fact || {},
-        preset: json?.preset || {}
-      };
-    }
-
-    document.getElementById("applyAddrBtn").onclick = async () => {
-      const city = document.getElementById("cityInput").value.trim();
-      const street = document.getElementById("streetInput").value.trim();
-      const house = document.getElementById("houseInput").value.trim();
+    async function loadScheduleForAddress(city, street, house) {
       const noteEl = document.getElementById("addrNote");
-      const chipEl = document.getElementById("modeChip");
-
-      writeState({ city, street, house });
-      syncHeaderAndFinder();
-
+      const btn = document.getElementById("applyAddrBtn");
       if (!city || !street) {
-        noteEl.textContent = "Укажи населённый пункт и улицу.";
+        noteEl.textContent = "Укажите населённый пункт и улицу.";
         return;
       }
 
-      noteEl.textContent = "Пробую получить данные напрямую с сайта ДТЭК...";
+      btn.disabled = true;
+      noteEl.textContent = "Загружаю актуальный график ДТЭК...";
       try {
-        const res = await queryDtekDirect(city, street, house);
-        if (res.detectedQ) {
-          writeState({ autoDetectedQueue: res.detectedQ });
+        const res = await fetch(DTEK_API_URL, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ city, street })
+        });
+        if (!res.ok) throw new Error(`HTTP ${res.status}`);
+        const json = await res.json();
+
+        const housesObj = json?.data || {};
+        knownHouses = Object.keys(housesObj).sort();
+
+        const houseInfo = house ? (housesObj[house] || null) : null;
+        const reasons = houseInfo?.sub_type_reason || [];
+        const detectedQ = reasons[0] || "";
+        if (detectedQ) {
+          writeState({ autoDetectedQueue: detectedQ });
         }
+
         liveData = {
-          updatedAt: new Date().toISOString(),
-          house_data: res.houseInfo || {},
-          fact: res.fact,
-          preset: res.preset
+          house_data: houseInfo || {},
+          fact: json?.fact || {},
+          preset: json?.preset || {}
         };
-        chipEl.textContent = "Прямой запрос";
-        chipEl.className = "chip live";
+
         document.getElementById("updatedLine").textContent =
-          `Обновлено: ${new Date().toLocaleTimeString("uk-UA", { hour: "2-digit", minute: "2-digit" })} · ДТЭК от ${res.fact?.update || "—"}`;
-        noteEl.textContent = house && !res.houseInfo
-          ? `Дом "${house}" не найден среди доступных по улице (выбери из списка подсказок).`
-          : `Данные загружены локально для: ${[city, street, house].filter(Boolean).join(", ")}.`;
+          `Обновлено: ${new Date().toLocaleTimeString("uk-UA", { hour: "2-digit", minute: "2-digit" })} · ДТЭК от ${json?.fact?.update || "—"}`;
+
+        if (house && !houseInfo) {
+          noteEl.textContent = knownHouses.length
+            ? `Дом «${house}» не найден. Выберите номер из списка подсказок в поле дома.`
+            : "По этой улице дома не найдены — проверьте написание улицы.";
+        } else {
+          noteEl.textContent = "График загружен. Адрес сохранён в вашем браузере.";
+        }
+
         syncHeaderAndFinder();
         renderAll();
       } catch (err) {
-        chipEl.textContent = "CORS / Ограничение";
-        chipEl.className = "chip warn";
-        noteEl.textContent =
-          `Прямой запрос из браузера заблокирован сайтом ДТЭК (${err?.message || "CORS/сеть"}). Настройки сохранены локально в браузере.`;
+        noteEl.textContent = `Не удалось получить данные (${err?.message || "ошибка сети"}).`;
+      } finally {
+        btn.disabled = false;
       }
+    }
+
+    document.getElementById("applyAddrBtn").onclick = () => {
+      const city = document.getElementById("cityInput").value.trim();
+      const street = document.getElementById("streetInput").value.trim();
+      const house = document.getElementById("houseInput").value.trim();
+      writeState({ city, street, house });
+      syncHeaderAndFinder();
+      loadScheduleForAddress(city, street, house);
     };
+
+    function parseDtekDateTime(str) {
+      if (!str || typeof str !== "string") return null;
+      const m = str.trim().match(/^(\d{2}):(\d{2})\s+(\d{2})\.(\d{2})\.(\d{4})$/);
+      if (!m) return null;
+      const [, hh, mm, dd, mo, yyyy] = m;
+      return new Date(Number(yyyy), Number(mo) - 1, Number(dd), Number(hh), Number(mm), 0);
+    }
 
     function hasDaySchedule(dayHours) {
       return Boolean(dayHours && typeof dayHours === "object" && Object.keys(dayHours).length > 0);
@@ -1179,6 +1005,7 @@
 
       const dayHours = (q && factData?.[selectedTs]?.[q]) || {};
       const hasSchedule = hasDaySchedule(dayHours);
+      const house = liveData?.house_data || {};
       const tz = liveData?.preset?.time_zone || {};
       const now = new Date();
       const isToday = selectedTs === String(liveData?.fact?.today || "");
@@ -1190,24 +1017,33 @@
           : "—";
 
       if (!hasSchedule) {
-        document.getElementById("intervalsCount").textContent = "нет данных";
-        document.getElementById("noLightHours").textContent = "Без света: — ч.";
+        document.getElementById("intervalsCount").textContent = "нет графика";
+        document.getElementById("noLightHours").textContent = house.end_date ? `До ${house.end_date}` : "Без света: — ч.";
+
+        if (house.sub_type) {
+          const infoDiv = document.createElement("div");
+          infoDiv.className = "interval-item off";
+          infoDiv.innerHTML = `<span>${house.sub_type}${house.end_date ? ` (до ${house.end_date})` : ""}</span><span class="interval-badge">Статус</span>`;
+          intervalsBox.appendChild(infoDiv);
+        }
+
         for (let h = 1; h <= 24; h++) {
           const seg = document.createElement("div");
           seg.className = "bar-seg" + (isToday && h === curHour ? " now" : "");
           barsEl.appendChild(seg);
         }
+
         const emptyRow = document.createElement("div");
         emptyRow.className = "hour-row";
         emptyRow.innerHTML = `
           <div class="hour-left">
-            <span class="h-dot part"></span>
+            <span class="h-dot ${house.sub_type ? "off" : "part"}"></span>
             <div>
-              <div class="h-range">Нет загруженного графика</div>
-              <div class="h-desc">Введите адрес и выберите очередь GPV для просмотра интервалов</div>
+              <div class="h-range">${house.sub_type || "Выберите адрес выше"}</div>
+              <div class="h-desc">${house.start_date ? `Начало: ${house.start_date}` : "После ввода адреса здесь появится почасовой график"}${house.end_date ? ` · Включение: ${house.end_date}` : ""}</div>
             </div>
           </div>
-          <span class="h-badge part">—</span>
+          <span class="h-badge ${house.sub_type ? "off" : "part"}">${house.end_date ? `До ${house.end_date.split(" ")[0]}` : "—"}</span>
         `;
         listEl.appendChild(emptyRow);
         return;
@@ -1264,25 +1100,75 @@
 
       const st = readState();
       const q = getActiveQueue(st);
+      const house = liveData?.house_data || {};
       const factData = liveData?.fact?.data || {};
-      const todayKey = String(liveData?.fact?.today || "");
+      const keys = Object.keys(factData).sort();
+      const todayKey = String(liveData?.fact?.today || keys[0] || "");
       const todayHours = (q && factData?.[todayKey]?.[q]) || {};
+      const hasSchedule = hasDaySchedule(todayHours);
 
-      if (!hasDaySchedule(todayHours)) {
-        document.getElementById("bigTimer").textContent = "--:--:--";
-        document.getElementById("barPctText").textContent = "0%";
-        document.getElementById("barFill").style.width = "0%";
+      const hero = document.getElementById("heroCard");
+      const tag = document.getElementById("statusTag");
+      const reasonLine = document.getElementById("reasonLine");
+      const nextLabel = document.getElementById("nextLabel");
+      const bigTimer = document.getElementById("bigTimer");
+      const barLeftText = document.getElementById("barLeftText");
+      const barPctText = document.getElementById("barPctText");
+      const barFill = document.getElementById("barFill");
+
+      const startDt = parseDtekDateTime(house.start_date);
+      const endDt = parseDtekDateTime(house.end_date);
+
+      if (!hasSchedule && (house.sub_type || endDt)) {
+        const isOffByHouse = Boolean(house.sub_type || (endDt && endDt > now));
+        hero.classList.toggle("is-off", isOffByHouse);
+        tag.innerHTML = isOffByHouse ? '<span class="pulse"></span>СВЕТА НЕТ' : '<span class="pulse"></span>СВЕТ ЕСТЬ';
+        reasonLine.textContent = house.sub_type || "";
+
+        if (endDt && endDt > now) {
+          const secLeft = Math.max(0, Math.floor((endDt - now) / 1000));
+          const hh = String(Math.floor(secLeft / 3600)).padStart(2, "0");
+          const mm = String(Math.floor((secLeft % 3600) / 60)).padStart(2, "0");
+          const ss = String(secLeft % 60).padStart(2, "0");
+          const hm = endDt.toLocaleTimeString("uk-UA", { hour: "2-digit", minute: "2-digit" });
+
+          let pct = 0;
+          if (startDt && endDt > startDt) {
+            const total = Math.max(1, Math.floor((endDt - startDt) / 1000));
+            pct = Math.min(100, Math.max(0, Math.round(((total - secLeft) / total) * 100)));
+          }
+          nextLabel.textContent = "Ориентировочно до включения:";
+          bigTimer.textContent = `${hh}:${mm}:${ss}`;
+          barLeftText.textContent = `Включение в ${hm}`;
+          barPctText.textContent = `${pct}%`;
+          barFill.style.width = `${pct}%`;
+        } else {
+          bigTimer.textContent = "--:--:--";
+          barLeftText.textContent = house.end_date ? `До ${house.end_date}` : "Время включения не указано";
+          barPctText.textContent = "0%";
+          barFill.style.width = "0%";
+        }
         return;
       }
 
+      reasonLine.textContent = house.sub_type ? `Статус: ${house.sub_type}` : "";
+      if (!hasSchedule) {
+        bigTimer.textContent = "--:--:--";
+        barPctText.textContent = "0%";
+        barFill.style.width = "0%";
+        return;
+      }
+
+      const nextKey = keys.find((k) => Number(k) > Number(todayKey));
+      const nextHours = nextKey ? (factData?.[nextKey]?.[q] || {}) : null;
       const slots = halfHourArray(todayHours);
+      if (nextHours) slots.push(...halfHourArray(nextHours));
+
       const idxNow = now.getHours() * 2 + (now.getMinutes() >= 30 ? 1 : 0);
       const isOn = slots[idxNow];
 
-      document.getElementById("heroCard").classList.toggle("is-off", !isOn);
-      document.getElementById("statusTag").innerHTML = isOn
-        ? '<span class="pulse"></span>СВЕТ ЕСТЬ'
-        : '<span class="pulse"></span>СВЕТА НЕТ';
+      hero.classList.toggle("is-off", !isOn);
+      tag.innerHTML = isOn ? '<span class="pulse"></span>СВЕТ ЕСТЬ' : '<span class="pulse"></span>СВЕТА НЕТ';
 
       let changeIdx = -1;
       for (let i = idxNow + 1; i < slots.length; i++) {
@@ -1297,22 +1183,29 @@
         day0.setHours(0, 0, 0, 0);
         const target = new Date(day0.getTime() + changeIdx * 30 * 60 * 1000);
         const secLeft = Math.max(0, Math.floor((target - now) / 1000));
+
+        let startIdx = idxNow;
+        while (startIdx > 0 && slots[startIdx - 1] === isOn) startIdx--;
+        const segStart = new Date(day0.getTime() + startIdx * 30 * 60 * 1000);
+        const totalSec = Math.max(1, Math.floor((target - segStart) / 1000));
+        const pct = Math.min(100, Math.max(0, Math.round(((totalSec - secLeft) / totalSec) * 100)));
+
         const hh = String(Math.floor(secLeft / 3600)).padStart(2, "0");
         const mm = String(Math.floor((secLeft % 3600) / 60)).padStart(2, "0");
         const ss = String(secLeft % 60).padStart(2, "0");
         const hm = target.toLocaleTimeString("uk-UA", { hour: "2-digit", minute: "2-digit" });
 
-        document.getElementById("nextLabel").textContent = isOn ? "До следующего отключения:" : "До включения света:";
-        document.getElementById("bigTimer").textContent = `${hh}:${mm}:${ss}`;
-        document.getElementById("barLeftText").textContent = isOn ? `Отключение в ${hm}` : `Включение в ${hm}`;
-        document.getElementById("barPctText").textContent = "—";
-        document.getElementById("barFill").style.width = "50%";
+        nextLabel.textContent = isOn ? "До следующего отключения:" : "До включения света:";
+        bigTimer.textContent = `${hh}:${mm}:${ss}`;
+        barLeftText.textContent = isOn ? `Отключение в ${hm}` : `Включение в ${hm}`;
+        barPctText.textContent = `${pct}%`;
+        barFill.style.width = `${pct}%`;
       } else {
-        document.getElementById("nextLabel").textContent = "Ближайших изменений:";
-        document.getElementById("bigTimer").textContent = "—:—:—";
-        document.getElementById("barLeftText").textContent = isOn ? "Отключений в графике нет" : "Время включения не задано";
-        document.getElementById("barPctText").textContent = "100%";
-        document.getElementById("barFill").style.width = "100%";
+        nextLabel.textContent = "Ближайших изменений:";
+        bigTimer.textContent = "—:—:—";
+        barLeftText.textContent = isOn ? "Отключений в графике нет" : "Время включения не задано";
+        barPctText.textContent = "100%";
+        barFill.style.width = "100%";
       }
     }
 
@@ -1321,91 +1214,6 @@
       renderScaleAndHours();
       tick();
     }
-
-    async function sendTestPush(topic, title, body, priority = "high", tags = "zap,warning") {
-      const safeTitle = String(title || "DTEK Monitor").replace(/[^\x20-\x7E]/g, "").trim() || "DTEK Monitor";
-      const fullBody = `${title}\n\n${body}`;
-      const res = await fetch(`https://ntfy.sh/${encodeURIComponent(topic)}`, {
-        method: "POST",
-        headers: {
-          Title: safeTitle,
-          Priority: priority,
-          Tags: tags
-        },
-        body: fullBody
-      });
-      if (!res.ok) throw new Error(`HTTP ${res.status}`);
-    }
-
-    document.getElementById("pushTestBtn").onclick = async () => {
-      const statusEl = document.getElementById("testStatus");
-      const btn = document.getElementById("pushTestBtn");
-      const topic = document.getElementById("cfgNtfyTopic").value.trim() || readState().ntfyTopic || "";
-
-      if (!topic) {
-        statusEl.textContent = "Введи свою тему ntfy выше перед отправкой теста.";
-        return;
-      }
-
-      btn.disabled = true;
-      statusEl.textContent = "Отправляю 3 тестовых пуша...";
-      try {
-        const st = readState();
-        const addrLabel = [st.city, st.street, st.house].filter(Boolean).join(", ") || "Адрес не указан";
-        const q = getActiveQueue(st) || "GPV";
-        const house = liveData?.house_data || {};
-        const subType = (house.sub_type || "Тестовый статус").trim();
-        const startDate = (house.start_date || "—").trim();
-        const endDate = (house.end_date || "—").trim();
-
-        const todayKey = String(liveData?.fact?.today || "");
-        const todayHours = (q && liveData?.fact?.data?.[todayKey]?.[q]) || {};
-        const intervalsText = hasDaySchedule(todayHours)
-          ? buildIntervals(halfHourArray(todayHours)).map((x) => "• " + x.text).join("\n")
-          : "• График не загружен";
-
-        await sendTestPush(
-          topic,
-          "ДТЭК: Авария / статус по адресу",
-          `Адрес: ${addrLabel} · ${q}\nСтатус/авария: ${subType}\nНачало: ${startDate}\nВключение: ${endDate}`,
-          "urgent",
-          "rotating_light,zap"
-        );
-        await sendTestPush(
-          topic,
-          "ДТЭК: Изменение графика (сегодня)",
-          `Адрес: ${addrLabel} · ${q}\nСегодня:\n${intervalsText}`,
-          "high",
-          "zap,warning"
-        );
-        await sendTestPush(
-          topic,
-          "ДТЭК: График на завтра",
-          `Адрес: ${addrLabel} · ${q}\nТестовое уведомление о расписании на завтра`,
-          "high",
-          "calendar,zap"
-        );
-
-        statusEl.textContent = "Отправлено 3 тестовых пуша в вашу тему ntfy.";
-      } catch (err) {
-        statusEl.textContent = `Ошибка отправки: ${err?.message || "сеть недоступна"}`;
-      } finally {
-        btn.disabled = false;
-      }
-    };
-
-    document.getElementById("settingsBtn").onclick = () => {
-      document.getElementById("cfgNtfyTopic").value = readState().ntfyTopic || "";
-      document.getElementById("testStatus").textContent = "";
-      document.getElementById("settingsModal").classList.add("show");
-    };
-    document.getElementById("cancelBtn").onclick = () => {
-      document.getElementById("settingsModal").classList.remove("show");
-    };
-    document.getElementById("saveBtn").onclick = () => {
-      writeState({ ntfyTopic: document.getElementById("cfgNtfyTopic").value.trim() });
-      document.getElementById("settingsModal").classList.remove("show");
-    };
 
     const initSt = readState();
     document.getElementById("cityInput").value = initSt.city || "";
@@ -1417,6 +1225,14 @@
     syncHeaderAndFinder();
     renderAll();
     setInterval(tick, 1000);
+
+    if (initSt.city && initSt.street) {
+      loadScheduleForAddress(initSt.city, initSt.street, initSt.house);
+      setInterval(() => {
+        const s = readState();
+        if (s.city && s.street) loadScheduleForAddress(s.city, s.street, s.house);
+      }, 300000);
+    }
   </script>
 </body>
 </html>
