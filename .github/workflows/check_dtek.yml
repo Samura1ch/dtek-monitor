@@ -30,10 +30,6 @@ jobs:
       - name: Run DTEK parser
         env:
           NTFY_TOPIC: ${{ secrets.NTFY_TOPIC }}
-          DTEK_CITY: ${{ secrets.DTEK_CITY }}
-          DTEK_STREET: ${{ secrets.DTEK_STREET }}
-          DTEK_HOUSE: ${{ secrets.DTEK_HOUSE }}
-          DTEK_GROUP: ${{ secrets.DTEK_GROUP }}
         run: python parser.py
 
       - name: Commit and push updated schedule.json
