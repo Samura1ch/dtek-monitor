@@ -95,12 +95,36 @@
     .addr-title { font-size: 20px; font-weight: 700; margin: 0 0 2px; }
     .addr-sub { font-size: 12px; color: var(--muted); margin-bottom: 12px; }
 
+    /* Плавное выезжание панели выбора */
+    .finder-collapse {
+      display: grid;
+      grid-template-rows: 1fr;
+      opacity: 1;
+      transform: translateY(0);
+      margin-bottom: 14px;
+      transition:
+        grid-template-rows 0.32s cubic-bezier(0.22, 1, 0.36, 1),
+        opacity 0.24s ease,
+        transform 0.32s cubic-bezier(0.22, 1, 0.36, 1),
+        margin-bottom 0.32s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+    .finder-collapse.is-collapsed {
+      grid-template-rows: 0fr;
+      opacity: 0;
+      transform: translateY(-6px);
+      margin-bottom: 0;
+      pointer-events: none;
+    }
+    .finder-collapse-inner {
+      overflow: hidden;
+      min-height: 0;
+    }
+
     .finder-card {
       background: var(--card);
       border: 1px solid var(--line);
       border-radius: 18px;
       padding: 14px;
-      margin-bottom: 14px;
     }
     .finder-head {
       display: flex;
@@ -203,6 +227,18 @@
       font-weight: 700;
       color: var(--text);
     }
+    .row-actions { display: flex; gap: 6px; align-items: center; }
+    .save-preset-btn {
+      background: var(--card-2);
+      border: 1px solid var(--line);
+      color: var(--text);
+      border-radius: 10px;
+      padding: 8px 11px;
+      font-size: 12px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+    .save-preset-btn:hover { border-color: var(--green-border); color: #34d399; }
     .apply-addr-btn {
       background: var(--green);
       border: none;
@@ -222,6 +258,51 @@
       line-height: 1.4;
     }
     .addr-note.visible { display: block; }
+
+    /* Сохранённые адреса и очереди */
+    .saved-bar {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      overflow-x: auto;
+      scrollbar-width: none;
+      margin-bottom: 14px;
+      padding-bottom: 2px;
+    }
+    .saved-bar::-webkit-scrollbar { display: none; }
+    .saved-bar:empty { display: none; margin-bottom: 0; }
+    .preset-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 6px 10px 6px 12px;
+      border-radius: 999px;
+      background: var(--card);
+      border: 1px solid var(--line);
+      color: var(--muted);
+      font-size: 12px;
+      font-weight: 600;
+      white-space: nowrap;
+      cursor: pointer;
+      transition: border-color 0.18s ease, color 0.18s ease, background 0.18s ease;
+    }
+    .preset-pill:hover { background: var(--card-2); color: var(--text); }
+    .preset-pill.active {
+      background: var(--green-soft);
+      border-color: var(--green-border);
+      color: #34d399;
+    }
+    .preset-del {
+      background: transparent;
+      border: none;
+      color: inherit;
+      opacity: 0.65;
+      font-size: 12px;
+      padding: 0 2px;
+      cursor: pointer;
+      line-height: 1;
+    }
+    .preset-del:hover { opacity: 1; }
 
     .status-banner {
       display: none;
@@ -494,73 +575,82 @@
     <h1 class="addr-title" id="addrTitle">-------</h1>
     <div class="addr-sub" id="updatedLine">-------</div>
 
-    <div class="finder-card" id="finderCard">
-      <div class="finder-head">
-        <span class="finder-title">АДРЕС И ОЧЕРЕДЬ GPV</span>
-        <div class="seg-switch">
-          <button type="button" class="seg-btn active" id="modeManualBtn">По адресу</button>
-          <button type="button" class="seg-btn" id="modeQueueBtn">По очереди GPV</button>
-          <button type="button" class="seg-btn" id="modeGeoBtn">Гео</button>
-        </div>
-      </div>
-
-      <div class="addr-grid" id="addressFieldsBox">
-        <div class="ac-wrap">
-          <label class="ac-label">Населённый пункт</label>
-          <div class="ac-input-box">
-            <input class="ac-input" id="cityInput" placeholder="Начните вводить город или село" autocomplete="off" />
-            <button type="button" class="ac-clear" id="clearCityBtn" title="Очистить">✕</button>
+    <div class="finder-collapse" id="finderCollapse">
+      <div class="finder-collapse-inner">
+        <div class="finder-card" id="finderCard">
+          <div class="finder-head">
+            <span class="finder-title">АДРЕС И ОЧЕРЕДЬ GPV</span>
+            <div class="seg-switch">
+              <button type="button" class="seg-btn active" id="modeManualBtn">По адресу</button>
+              <button type="button" class="seg-btn" id="modeQueueBtn">По очереди GPV</button>
+              <button type="button" class="seg-btn" id="modeGeoBtn">Гео</button>
+            </div>
           </div>
-          <div class="ac-drop" id="cityDrop"></div>
-        </div>
 
-        <div class="ac-wrap">
-          <label class="ac-label">Улица</label>
-          <div class="ac-input-box">
-            <input class="ac-input" id="streetInput" placeholder="Начните вводить улицу" autocomplete="off" />
-            <button type="button" class="ac-clear" id="clearStreetBtn" title="Очистить">✕</button>
+          <div class="addr-grid" id="addressFieldsBox">
+            <div class="ac-wrap">
+              <label class="ac-label">Населённый пункт</label>
+              <div class="ac-input-box">
+                <input class="ac-input" id="cityInput" placeholder="Начните вводить город или село" autocomplete="off" />
+                <button type="button" class="ac-clear" id="clearCityBtn" title="Очистить">✕</button>
+              </div>
+              <div class="ac-drop" id="cityDrop"></div>
+            </div>
+
+            <div class="ac-wrap">
+              <label class="ac-label">Улица</label>
+              <div class="ac-input-box">
+                <input class="ac-input" id="streetInput" placeholder="Начните вводить улицу" autocomplete="off" />
+                <button type="button" class="ac-clear" id="clearStreetBtn" title="Очистить">✕</button>
+              </div>
+              <div class="ac-drop" id="streetDrop"></div>
+            </div>
+
+            <div class="ac-wrap">
+              <label class="ac-label">Номер дома</label>
+              <div class="ac-input-box">
+                <input class="ac-input" id="houseInput" placeholder="Номер дома" autocomplete="off" />
+                <button type="button" class="ac-clear" id="clearHouseBtn" title="Очистить">✕</button>
+              </div>
+              <div class="ac-drop" id="houseDrop"></div>
+            </div>
           </div>
-          <div class="ac-drop" id="streetDrop"></div>
-        </div>
 
-        <div class="ac-wrap">
-          <label class="ac-label">Номер дома</label>
-          <div class="ac-input-box">
-            <input class="ac-input" id="houseInput" placeholder="Номер дома" autocomplete="off" />
-            <button type="button" class="ac-clear" id="clearHouseBtn" title="Очистить">✕</button>
+          <div class="addr-grid" id="queueSelectBox" style="display:none;">
+            <div class="ac-wrap">
+              <label class="ac-label" for="gpvSelect">Выберите очередь (график отключения)</label>
+              <select class="ac-select" id="gpvSelect">
+                <option value="GPV1.1">Очередь 1.1 (GPV1.1)</option>
+                <option value="GPV1.2">Очередь 1.2 (GPV1.2)</option>
+                <option value="GPV2.1">Очередь 2.1 (GPV2.1)</option>
+                <option value="GPV2.2">Очередь 2.2 (GPV2.2)</option>
+                <option value="GPV3.1">Очередь 3.1 (GPV3.1)</option>
+                <option value="GPV3.2">Очередь 3.2 (GPV3.2)</option>
+                <option value="GPV4.1">Очередь 4.1 (GPV4.1)</option>
+                <option value="GPV4.2">Очередь 4.2 (GPV4.2)</option>
+                <option value="GPV5.1">Очередь 5.1 (GPV5.1)</option>
+                <option value="GPV5.2">Очередь 5.2 (GPV5.2)</option>
+                <option value="GPV6.1">Очередь 6.1 (GPV6.1)</option>
+                <option value="GPV6.2">Очередь 6.2 (GPV6.2)</option>
+                <option value="GPV7.1">Очередь 7.1 (GPV7.1)</option>
+                <option value="GPV7.2">Очередь 7.2 (GPV7.2)</option>
+              </select>
+            </div>
           </div>
-          <div class="ac-drop" id="houseDrop"></div>
+
+          <div class="queue-row">
+            <span class="queue-display" id="queueDisplay">Очередь: -------</span>
+            <div class="row-actions">
+              <button type="button" class="save-preset-btn" id="savePresetBtn" title="Сохранить в быстрый список">+ Сохранить</button>
+              <button type="button" class="apply-addr-btn" id="applyAddrBtn">Показать график</button>
+            </div>
+          </div>
+          <div class="addr-note" id="addrNote"></div>
         </div>
       </div>
-
-      <div class="addr-grid" id="queueSelectBox" style="display:none;">
-        <div class="ac-wrap">
-          <label class="ac-label" for="gpvSelect">Выберите очередь (график отключения)</label>
-          <select class="ac-select" id="gpvSelect">
-            <option value="GPV1.1">Очередь 1.1 (GPV1.1)</option>
-            <option value="GPV1.2">Очередь 1.2 (GPV1.2)</option>
-            <option value="GPV2.1">Очередь 2.1 (GPV2.1)</option>
-            <option value="GPV2.2">Очередь 2.2 (GPV2.2)</option>
-            <option value="GPV3.1">Очередь 3.1 (GPV3.1)</option>
-            <option value="GPV3.2">Очередь 3.2 (GPV3.2)</option>
-            <option value="GPV4.1">Очередь 4.1 (GPV4.1)</option>
-            <option value="GPV4.2">Очередь 4.2 (GPV4.2)</option>
-            <option value="GPV5.1">Очередь 5.1 (GPV5.1)</option>
-            <option value="GPV5.2">Очередь 5.2 (GPV5.2)</option>
-            <option value="GPV6.1">Очередь 6.1 (GPV6.1)</option>
-            <option value="GPV6.2">Очередь 6.2 (GPV6.2)</option>
-            <option value="GPV7.1">Очередь 7.1 (GPV7.1)</option>
-            <option value="GPV7.2">Очередь 7.2 (GPV7.2)</option>
-          </select>
-        </div>
-      </div>
-
-      <div class="queue-row">
-        <span class="queue-display" id="queueDisplay">Очередь: -------</span>
-        <button type="button" class="apply-addr-btn" id="applyAddrBtn">Показать график</button>
-      </div>
-      <div class="addr-note" id="addrNote"></div>
     </div>
+
+    <div class="saved-bar" id="savedPresetsBar" aria-label="Сохранённые адреса и очереди"></div>
 
     <div class="status-banner" id="statusBanner" aria-live="polite"></div>
 
@@ -635,6 +725,7 @@
     const SCHEDULE_CACHE_PREFIX = "dtek_schedule_cache_v1::";
     const FACT_CACHE_KEY = "dtek_fact_cache_v1";
     const DIRECTORY_CACHE_KEY = "dtek_directory_cache_v1";
+    const PRESETS_CACHE_KEY = "dtek_saved_presets_v1";
     const DIRECTORY_CACHE_TTL_MS = 3600000; // 1 час
 
     let deferredInstallPrompt = null;
@@ -724,6 +815,125 @@
       localStorage.setItem(STATE_KEY, JSON.stringify(next));
       return next;
     }
+
+    function readPresets() {
+      try {
+        const arr = JSON.parse(localStorage.getItem(PRESETS_CACHE_KEY));
+        return Array.isArray(arr) ? arr : [];
+      } catch {
+        return [];
+      }
+    }
+
+    function writePresets(list) {
+      try {
+        localStorage.setItem(PRESETS_CACHE_KEY, JSON.stringify(list));
+      } catch (_) {}
+    }
+
+    function presetId(p) {
+      if (p.mode === "queue") return `queue::${p.queue}`;
+      return `addr::${(p.city || "").toLowerCase()}::${(p.street || "").toLowerCase()}::${(p.house || "").toLowerCase()}`;
+    }
+
+    function presetLabel(p) {
+      if (p.mode === "queue") return p.queue;
+      const shortStreet = (p.street || "").replace(/^(вул\.|просп\.|пров\.|бул\.)\s*/i, "");
+      return [shortStreet, p.house].filter(Boolean).join(", ") || p.city;
+    }
+
+    function isPresetActive(p, st) {
+      if (p.mode === "queue") {
+        return st.selectionMode === "queue" && (st.manualQueue || "GPV4.1") === p.queue;
+      }
+      return (
+        st.selectionMode !== "queue" &&
+        (st.city || "").toLowerCase() === (p.city || "").toLowerCase() &&
+        (st.street || "").toLowerCase() === (p.street || "").toLowerCase() &&
+        (st.house || "").toLowerCase() === (p.house || "").toLowerCase()
+      );
+    }
+
+    function renderSavedPresets() {
+      const bar = document.getElementById("savedPresetsBar");
+      if (!bar) return;
+      const list = readPresets();
+      const st = readState();
+      bar.innerHTML = "";
+
+      list.forEach((p) => {
+        const pill = document.createElement("button");
+        pill.type = "button";
+        pill.className = "preset-pill" + (isPresetActive(p, st) ? " active" : "");
+
+        const labelSpan = document.createElement("span");
+        labelSpan.textContent = presetLabel(p);
+
+        const delBtn = document.createElement("button");
+        delBtn.type = "button";
+        delBtn.className = "preset-del";
+        delBtn.title = "Удалить";
+        delBtn.textContent = "✕";
+        delBtn.onclick = (e) => {
+          e.stopPropagation();
+          const id = presetId(p);
+          writePresets(readPresets().filter((item) => presetId(item) !== id));
+          renderSavedPresets();
+        };
+
+        pill.onclick = () => {
+          if (p.mode === "queue") {
+            document.getElementById("gpvSelect").value = p.queue;
+            writeState({ selectionMode: "queue", manualQueue: p.queue });
+            syncHeaderAndFinder();
+            renderSavedPresets();
+            loadScheduleForQueue(p.queue);
+          } else {
+            document.getElementById("cityInput").value = p.city || "";
+            document.getElementById("streetInput").value = p.street || "";
+            document.getElementById("houseInput").value = p.house || "";
+            writeState({
+              selectionMode: "manual",
+              city: p.city || "",
+              street: p.street || "",
+              house: p.house || ""
+            });
+            syncHeaderAndFinder();
+            renderSavedPresets();
+            loadScheduleForAddress(p.city || "", p.street || "", p.house || "");
+          }
+        };
+
+        pill.appendChild(labelSpan);
+        pill.appendChild(delBtn);
+        bar.appendChild(pill);
+      });
+    }
+
+    document.getElementById("savePresetBtn").onclick = () => {
+      const st = readState();
+      let item = null;
+      if (st.selectionMode === "queue") {
+        const q = document.getElementById("gpvSelect").value || st.manualQueue || "GPV4.1";
+        item = { mode: "queue", queue: q };
+      } else {
+        const city = document.getElementById("cityInput").value.trim();
+        const street = document.getElementById("streetInput").value.trim();
+        const house = document.getElementById("houseInput").value.trim();
+        if (!city || !street) {
+          setBanner("Сначала укажите город и улицу или выберите очередь GPV.", true);
+          return;
+        }
+        item = { mode: "manual", city, street, house };
+      }
+
+      const id = presetId(item);
+      const current = readPresets().filter((x) => presetId(x) !== id);
+      current.unshift(item);
+      writePresets(current.slice(0, 10));
+      renderSavedPresets();
+      setBanner(`Сохранено: ${presetLabel(item)}`, false);
+    };
 
     function setNote(text) {
       const el = document.getElementById("addrNote");
@@ -956,6 +1166,7 @@
 
       document.getElementById("queueChipText").textContent = q ? `Очередь ${q}` : "-------";
       document.getElementById("queueDisplay").textContent = q ? `Очередь: ${q}` : "Очередь: -------";
+      renderSavedPresets();
     }
 
     function setupAutocomplete(inputId, dropId, clearBtnId, getOptionsFn, onPickFn) {
@@ -1053,10 +1264,10 @@
     };
 
     document.getElementById("finderToggleBtn").onclick = () => {
-      const card = document.getElementById("finderCard");
-      const open = card.style.display === "none";
-      card.style.display = open ? "block" : "none";
-      writeState({ finderOpen: open });
+      const wrap = document.getElementById("finderCollapse");
+      const isCollapsed = wrap.classList.contains("is-collapsed");
+      wrap.classList.toggle("is-collapsed", !isCollapsed);
+      writeState({ finderOpen: isCollapsed });
     };
 
     const settingsModal = document.getElementById("settingsModal");
@@ -1290,6 +1501,10 @@
       return `${hh}:${mm}`;
     }
 
+    function formatHmFromDate(dt) {
+      return `${String(dt.getHours()).padStart(2, "0")}:${String(dt.getMinutes()).padStart(2, "0")}`;
+    }
+
     function buildIntervals(slots) {
       const res = [];
       if (!slots.length) return res;
@@ -1405,8 +1620,7 @@
 
     function tick() {
       const now = new Date();
-      document.getElementById("winBadge").textContent =
-        `${String(now.getHours()).padStart(2, "0")}:00 — ${String((now.getHours() + 1) % 24).padStart(2, "0")}:00`;
+      const winBadge = document.getElementById("winBadge");
 
       const st = readState();
       const q = getActiveQueue(st);
@@ -1434,13 +1648,17 @@
         hero.classList.toggle("is-off", isOffByHouse);
         tag.innerHTML = isOffByHouse ? '<span class="pulse"></span>СВЕТА НЕТ' : '<span class="pulse"></span>СВЕТ ЕСТЬ';
         reasonLine.textContent = house.sub_type || "";
+        winBadge.textContent =
+          startDt && endDt
+            ? `${formatHmFromDate(startDt)} — ${formatHmFromDate(endDt)}`
+            : (endDt ? `до ${formatHmFromDate(endDt)}` : "--:-- — --:--");
 
         if (endDt && endDt > now) {
           const secLeft = Math.max(0, Math.floor((endDt - now) / 1000));
           const hh = String(Math.floor(secLeft / 3600)).padStart(2, "0");
           const mm = String(Math.floor((secLeft % 3600) / 60)).padStart(2, "0");
           const ss = String(secLeft % 60).padStart(2, "0");
-          const hm = endDt.toLocaleTimeString("uk-UA", { hour: "2-digit", minute: "2-digit" });
+          const hm = formatHmFromDate(endDt);
 
           let pct = 0;
           if (startDt && endDt > startDt) {
@@ -1463,6 +1681,7 @@
 
       reasonLine.textContent = house.sub_type ? `Статус: ${house.sub_type}` : "";
       if (!hasSchedule) {
+        winBadge.textContent = "--:-- — --:--";
         bigTimer.textContent = "--:--:--";
         barLeftText.textContent = "-------";
         barPctText.textContent = "0%";
@@ -1472,14 +1691,17 @@
 
       const nextKey = keys.find((k) => Number(k) > Number(todayKey));
       const nextHours = nextKey ? (factData?.[nextKey]?.[q] || {}) : null;
-      const slots = halfHourArray(todayHours);
-      if (nextHours) slots.push(...halfHourArray(nextHours));
+      const todaySlots = halfHourArray(todayHours);
+      const slots = nextHours ? [...todaySlots, ...halfHourArray(nextHours)] : todaySlots;
 
       const idxNow = now.getHours() * 2 + (now.getMinutes() >= 30 ? 1 : 0);
       const isOn = slots[idxNow];
 
       hero.classList.toggle("is-off", !isOn);
       tag.innerHTML = isOn ? '<span class="pulse"></span>СВЕТ ЕСТЬ' : '<span class="pulse"></span>СВЕТА НЕТ';
+
+      let startIdx = idxNow;
+      while (startIdx > 0 && slots[startIdx - 1] === isOn) startIdx--;
 
       let changeIdx = -1;
       for (let i = idxNow + 1; i < slots.length; i++) {
@@ -1489,22 +1711,25 @@
         }
       }
 
-      if (changeIdx !== -1) {
-        const day0 = new Date(now);
-        day0.setHours(0, 0, 0, 0);
-        const target = new Date(day0.getTime() + changeIdx * 30 * 60 * 1000);
-        const secLeft = Math.max(0, Math.floor((target - now) / 1000));
+      const day0 = new Date(now);
+      day0.setHours(0, 0, 0, 0);
+      const segStart = new Date(day0.getTime() + startIdx * 30 * 60 * 1000);
+      const segEnd =
+        changeIdx !== -1
+          ? new Date(day0.getTime() + changeIdx * 30 * 60 * 1000)
+          : new Date(day0.getTime() + slots.length * 30 * 60 * 1000);
 
-        let startIdx = idxNow;
-        while (startIdx > 0 && slots[startIdx - 1] === isOn) startIdx--;
-        const segStart = new Date(day0.getTime() + startIdx * 30 * 60 * 1000);
-        const totalSec = Math.max(1, Math.floor((target - segStart) / 1000));
+      winBadge.textContent = `${formatHmFromDate(segStart)} — ${formatHmFromDate(segEnd)}`;
+
+      if (changeIdx !== -1) {
+        const secLeft = Math.max(0, Math.floor((segEnd - now) / 1000));
+        const totalSec = Math.max(1, Math.floor((segEnd - segStart) / 1000));
         const pct = Math.min(100, Math.max(0, Math.round(((totalSec - secLeft) / totalSec) * 100)));
 
         const hh = String(Math.floor(secLeft / 3600)).padStart(2, "0");
         const mm = String(Math.floor((secLeft % 3600) / 60)).padStart(2, "0");
         const ss = String(secLeft % 60).padStart(2, "0");
-        const hm = target.toLocaleTimeString("uk-UA", { hour: "2-digit", minute: "2-digit" });
+        const hm = formatHmFromDate(segEnd);
 
         nextLabel.textContent = isOn ? "До следующего отключения:" : "До включения света:";
         bigTimer.textContent = `${hh}:${mm}:${ss}`;
@@ -1532,7 +1757,7 @@
     document.getElementById("houseInput").value = initSt.house || "";
     document.getElementById("gpvSelect").value = initSt.manualQueue || "GPV4.1";
     if (initSt.finderOpen === false) {
-      document.getElementById("finderCard").style.display = "none";
+      document.getElementById("finderCollapse").classList.add("is-collapsed");
     }
     syncHeaderAndFinder();
     renderAll();
