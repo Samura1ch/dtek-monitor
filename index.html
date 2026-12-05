@@ -117,6 +117,7 @@
       border: 1px solid var(--line);
       border-radius: 999px;
       padding: 2px;
+      flex-wrap: wrap;
     }
     .seg-btn {
       border: none;
@@ -124,7 +125,7 @@
       color: var(--muted);
       font-size: 11px;
       font-weight: 700;
-      padding: 4px 10px;
+      padding: 4px 9px;
       border-radius: 999px;
       cursor: pointer;
     }
@@ -134,7 +135,7 @@
     .ac-wrap { position: relative; }
     .ac-label { display: block; font-size: 11px; color: var(--muted); margin-bottom: 4px; }
     .ac-input-box { position: relative; display: flex; align-items: center; }
-    .ac-input {
+    .ac-input, .ac-select {
       width: 100%;
       padding: 11px 32px 11px 12px;
       border-radius: 12px;
@@ -143,7 +144,8 @@
       color: var(--text);
       font-size: 14px;
     }
-    .ac-input:focus { outline: none; border-color: var(--green-border); }
+    .ac-select { padding-right: 12px; cursor: pointer; }
+    .ac-input:focus, .ac-select:focus { outline: none; border-color: var(--green-border); }
     .ac-clear {
       position: absolute;
       right: 8px;
@@ -213,11 +215,13 @@
     }
     .apply-addr-btn:disabled { opacity: 0.55; cursor: wait; }
     .addr-note {
+      display: none;
       font-size: 11px;
-      color: var(--muted);
+      color: #fde047;
       margin-top: 8px;
       line-height: 1.4;
     }
+    .addr-note.visible { display: block; }
 
     .status-banner {
       display: none;
@@ -483,7 +487,7 @@
       <div class="icon-actions">
         <button class="round-btn install-btn" id="installBtn" style="display:none;" title="Установить">Установить</button>
         <button class="round-btn" id="settingsBtn" title="Настройки">⚙</button>
-        <button class="round-btn" id="finderToggleBtn" title="Адрес">📍</button>
+        <button class="round-btn" id="finderToggleBtn" title="Адрес или очередь">📍</button>
       </div>
     </div>
 
@@ -494,16 +498,17 @@
       <div class="finder-head">
         <span class="finder-title">АДРЕС И ОЧЕРЕДЬ GPV</span>
         <div class="seg-switch">
-          <button type="button" class="seg-btn active" id="modeManualBtn">Вручную</button>
-          <button type="button" class="seg-btn" id="modeGeoBtn">По геолокации</button>
+          <button type="button" class="seg-btn active" id="modeManualBtn">По адресу</button>
+          <button type="button" class="seg-btn" id="modeQueueBtn">По очереди GPV</button>
+          <button type="button" class="seg-btn" id="modeGeoBtn">Гео</button>
         </div>
       </div>
 
-      <div class="addr-grid">
+      <div class="addr-grid" id="addressFieldsBox">
         <div class="ac-wrap">
           <label class="ac-label">Населённый пункт</label>
           <div class="ac-input-box">
-            <input class="ac-input" id="cityInput" placeholder="-------" autocomplete="off" />
+            <input class="ac-input" id="cityInput" placeholder="Начните вводить город или село" autocomplete="off" />
             <button type="button" class="ac-clear" id="clearCityBtn" title="Очистить">✕</button>
           </div>
           <div class="ac-drop" id="cityDrop"></div>
@@ -512,7 +517,7 @@
         <div class="ac-wrap">
           <label class="ac-label">Улица</label>
           <div class="ac-input-box">
-            <input class="ac-input" id="streetInput" placeholder="-------" autocomplete="off" />
+            <input class="ac-input" id="streetInput" placeholder="Начните вводить улицу" autocomplete="off" />
             <button type="button" class="ac-clear" id="clearStreetBtn" title="Очистить">✕</button>
           </div>
           <div class="ac-drop" id="streetDrop"></div>
@@ -521,10 +526,32 @@
         <div class="ac-wrap">
           <label class="ac-label">Номер дома</label>
           <div class="ac-input-box">
-            <input class="ac-input" id="houseInput" placeholder="-------" autocomplete="off" />
+            <input class="ac-input" id="houseInput" placeholder="Номер дома" autocomplete="off" />
             <button type="button" class="ac-clear" id="clearHouseBtn" title="Очистить">✕</button>
           </div>
           <div class="ac-drop" id="houseDrop"></div>
+        </div>
+      </div>
+
+      <div class="addr-grid" id="queueSelectBox" style="display:none;">
+        <div class="ac-wrap">
+          <label class="ac-label" for="gpvSelect">Выберите очередь (график отключения)</label>
+          <select class="ac-select" id="gpvSelect">
+            <option value="GPV1.1">Очередь 1.1 (GPV1.1)</option>
+            <option value="GPV1.2">Очередь 1.2 (GPV1.2)</option>
+            <option value="GPV2.1">Очередь 2.1 (GPV2.1)</option>
+            <option value="GPV2.2">Очередь 2.2 (GPV2.2)</option>
+            <option value="GPV3.1">Очередь 3.1 (GPV3.1)</option>
+            <option value="GPV3.2">Очередь 3.2 (GPV3.2)</option>
+            <option value="GPV4.1">Очередь 4.1 (GPV4.1)</option>
+            <option value="GPV4.2">Очередь 4.2 (GPV4.2)</option>
+            <option value="GPV5.1">Очередь 5.1 (GPV5.1)</option>
+            <option value="GPV5.2">Очередь 5.2 (GPV5.2)</option>
+            <option value="GPV6.1">Очередь 6.1 (GPV6.1)</option>
+            <option value="GPV6.2">Очередь 6.2 (GPV6.2)</option>
+            <option value="GPV7.1">Очередь 7.1 (GPV7.1)</option>
+            <option value="GPV7.2">Очередь 7.2 (GPV7.2)</option>
+          </select>
         </div>
       </div>
 
@@ -532,7 +559,7 @@
         <span class="queue-display" id="queueDisplay">Очередь: -------</span>
         <button type="button" class="apply-addr-btn" id="applyAddrBtn">Показать график</button>
       </div>
-      <div class="addr-note" id="addrNote">-------</div>
+      <div class="addr-note" id="addrNote"></div>
     </div>
 
     <div class="status-banner" id="statusBanner" aria-live="polite"></div>
@@ -593,7 +620,7 @@
       </div>
       <div class="modal-field">
         <label class="modal-label" for="apiUrlInput">URL прокси-сервера</label>
-        <input class="modal-input" id="apiUrlInput" type="text" placeholder="-------" />
+        <input class="modal-input" id="apiUrlInput" type="text" placeholder="https://dtek-proxy.onrender.com" />
       </div>
       <div class="modal-actions">
         <button type="button" class="btn-ghost" id="clearCacheBtn">Очистить кэш</button>
@@ -606,6 +633,7 @@
     const DEFAULT_DTEK_API_URL = "https://dtek-proxy.onrender.com";
     const REQUEST_TIMEOUT_MS = 65000;
     const SCHEDULE_CACHE_PREFIX = "dtek_schedule_cache_v1::";
+    const FACT_CACHE_KEY = "dtek_fact_cache_v1";
     const DIRECTORY_CACHE_KEY = "dtek_directory_cache_v1";
     const DIRECTORY_CACHE_TTL_MS = 3600000; // 1 час
 
@@ -656,7 +684,7 @@
     let knownHouses = [];
     let selectedTs = null;
     let activeController = null;
-    let liveDirectory = {}; // { [city]: [street, ...] }
+    let liveDirectory = {};
 
     function normalizeApiBase(url) {
       return (url || DEFAULT_DTEK_API_URL).trim().replace(/\/+$/, "");
@@ -666,8 +694,9 @@
       try {
         return Object.assign(
           {
-            selectionMode: "manual",
+            selectionMode: "manual", // "manual" | "queue" | "geo"
             detectedQueue: "",
+            manualQueue: "GPV4.1",
             city: "",
             street: "",
             house: "",
@@ -680,6 +709,7 @@
         return {
           selectionMode: "manual",
           detectedQueue: "",
+          manualQueue: "GPV4.1",
           city: "",
           street: "",
           house: "",
@@ -693,6 +723,18 @@
       const next = Object.assign(readState(), patch);
       localStorage.setItem(STATE_KEY, JSON.stringify(next));
       return next;
+    }
+
+    function setNote(text) {
+      const el = document.getElementById("addrNote");
+      if (!el) return;
+      if (!text) {
+        el.textContent = "";
+        el.classList.remove("visible");
+        return;
+      }
+      el.textContent = text;
+      el.classList.add("visible");
     }
 
     function setBanner(text, isWarn = false) {
@@ -738,6 +780,24 @@
       }
     }
 
+    function saveFactToCache(json) {
+      try {
+        localStorage.setItem(FACT_CACHE_KEY, JSON.stringify({ savedAt: Date.now(), json }));
+      } catch (_) {}
+    }
+
+    function loadFactFromCache() {
+      try {
+        const raw = localStorage.getItem(FACT_CACHE_KEY);
+        if (!raw) return null;
+        const parsed = JSON.parse(raw);
+        if (!parsed || !parsed.json) return null;
+        return parsed;
+      } catch (_) {
+        return null;
+      }
+    }
+
     function saveDirectoryToCache(streetsMap) {
       try {
         localStorage.setItem(
@@ -765,7 +825,10 @@
       const keys = [];
       for (let i = 0; i < localStorage.length; i++) {
         const k = localStorage.key(i);
-        if (k && (k.startsWith(SCHEDULE_CACHE_PREFIX) || k === DIRECTORY_CACHE_KEY)) {
+        if (
+          k &&
+          (k.startsWith(SCHEDULE_CACHE_PREFIX) || k === DIRECTORY_CACHE_KEY || k === FACT_CACHE_KEY)
+        ) {
           keys.push(k);
         }
       }
@@ -836,23 +899,61 @@
     }
 
     function getActiveQueue(st) {
+      if (st.selectionMode === "queue") {
+        return st.manualQueue || "GPV4.1";
+      }
       if (st.detectedQueue) return st.detectedQueue;
       const reasons = liveData?.house_data?.sub_type_reason;
       if (Array.isArray(reasons) && reasons[0]) return reasons[0];
       return "";
     }
 
+    function populateQueueSelectOptions(factObj) {
+      const sel = document.getElementById("gpvSelect");
+      if (!sel) return;
+      const factData = factObj?.data || {};
+      const keys = Object.keys(factData).sort();
+      const firstDay = keys[0] ? factData[keys[0]] : null;
+      if (!firstDay || typeof firstDay !== "object") return;
+
+      const queues = Object.keys(firstDay)
+        .filter((k) => k.startsWith("GPV"))
+        .sort((a, b) => a.localeCompare(b, undefined, { numeric: true }));
+      if (!queues.length) return;
+
+      const currentVal = sel.value || readState().manualQueue || "GPV4.1";
+      sel.innerHTML = "";
+      queues.forEach((q) => {
+        const opt = document.createElement("option");
+        opt.value = q;
+        opt.textContent = `Очередь ${q.replace("GPV", "")} (${q})`;
+        sel.appendChild(opt);
+      });
+      if (queues.includes(currentVal)) {
+        sel.value = currentVal;
+      }
+    }
+
     function syncHeaderAndFinder() {
       const st = readState();
+      const isQueue = st.selectionMode === "queue";
       const isGeo = st.selectionMode === "geo";
 
-      document.getElementById("modeManualBtn").classList.toggle("active", !isGeo);
+      document.getElementById("modeManualBtn").classList.toggle("active", !isQueue && !isGeo);
+      document.getElementById("modeQueueBtn").classList.toggle("active", isQueue);
       document.getElementById("modeGeoBtn").classList.toggle("active", isGeo);
 
-      const addrStr = [st.city, st.street, st.house].filter(Boolean).join(", ");
-      document.getElementById("addrTitle").textContent = addrStr || "-------";
+      document.getElementById("addressFieldsBox").style.display = isQueue ? "none" : "grid";
+      document.getElementById("queueSelectBox").style.display = isQueue ? "grid" : "none";
 
       const q = getActiveQueue(st);
+      if (isQueue) {
+        document.getElementById("addrTitle").textContent = q ? `График очереди ${q}` : "Выбор очереди GPV";
+      } else {
+        const addrStr = [st.city, st.street, st.house].filter(Boolean).join(", ");
+        document.getElementById("addrTitle").textContent = addrStr || "Выберите адрес или очередь";
+      }
+
       document.getElementById("queueChipText").textContent = q ? `Очередь ${q}` : "-------";
       document.getElementById("queueDisplay").textContent = q ? `Очередь: ${q}` : "Очередь: -------";
     }
@@ -915,6 +1016,33 @@
       writeState({ selectionMode: "manual" });
       syncHeaderAndFinder();
       setBanner("");
+      setNote("");
+    };
+
+    document.getElementById("modeQueueBtn").onclick = () => {
+      const sel = document.getElementById("gpvSelect");
+      const chosen = sel.value || readState().manualQueue || "GPV4.1";
+      writeState({ selectionMode: "queue", manualQueue: chosen });
+      syncHeaderAndFinder();
+      setBanner("");
+      setNote("");
+      if (liveData?.fact?.data) {
+        populateQueueSelectOptions(liveData.fact);
+        renderAll();
+      } else {
+        loadScheduleForQueue(chosen);
+      }
+    };
+
+    document.getElementById("gpvSelect").onchange = () => {
+      const chosen = document.getElementById("gpvSelect").value;
+      writeState({ selectionMode: "queue", manualQueue: chosen });
+      syncHeaderAndFinder();
+      if (liveData?.fact?.data) {
+        renderAll();
+      } else {
+        loadScheduleForQueue(chosen);
+      }
     };
 
     // Заглушка: подбор по геолокации будет добавлен позже
@@ -955,19 +1083,23 @@
     };
 
     function applyJsonPayload(json, city, street, house, fromCacheAt = null) {
+      const isQueueMode = readState().selectionMode === "queue";
       const housesObj = json?.data || {};
       knownHouses = Object.keys(housesObj).sort();
 
-      const houseInfo = house ? (housesObj[house] || null) : null;
+      const houseInfo = !isQueueMode && house ? (housesObj[house] || null) : null;
       const reasons = houseInfo?.sub_type_reason || [];
       const detectedQ = reasons[0] || "";
-      writeState({ detectedQueue: detectedQ });
+      if (!isQueueMode) {
+        writeState({ detectedQueue: detectedQ });
+      }
 
       liveData = {
         house_data: houseInfo || {},
         fact: json?.fact || {},
         preset: json?.preset || {}
       };
+      populateQueueSelectOptions(liveData.fact);
 
       const timeLabel = fromCacheAt
         ? `Кэш от ${formatCacheTime(fromCacheAt)}`
@@ -976,24 +1108,79 @@
       document.getElementById("updatedLine").textContent =
         `${timeLabel} · ДТЭК от ${json?.fact?.update || "-------"}`;
 
-      const noteEl = document.getElementById("addrNote");
-      if (house && !houseInfo) {
-        noteEl.textContent = knownHouses.length
-          ? `Дом «${house}» не найден. Выберите номер из списка подсказок в поле дома.`
-          : "-------";
+      if (!isQueueMode && house && !houseInfo) {
+        setNote(
+          knownHouses.length
+            ? `Дом «${house}» не найден. Выберите номер из списка подсказок в поле дома.`
+            : ""
+        );
       } else {
-        noteEl.textContent = "-------";
+        setNote("");
       }
 
       syncHeaderAndFinder();
       renderAll();
     }
 
+    async function loadScheduleForQueue(queueCode) {
+      const btn = document.getElementById("applyAddrBtn");
+      if (activeController) activeController.abort();
+
+      const cached = loadFactFromCache();
+      if (cached) {
+        applyJsonPayload(cached.json, "", "", "", cached.savedAt);
+        setBanner(
+          `Загружаем актуальный график для ${queueCode}... (показан кэш от ${formatCacheTime(cached.savedAt)})`,
+          true
+        );
+      } else {
+        setBanner(
+          `Загружаем график для ${queueCode}... (если сервер на Render спал, пробуждение может занять до 50–60 сек)`,
+          false
+        );
+      }
+
+      btn.disabled = true;
+      setNote("");
+
+      const controller = new AbortController();
+      activeController = controller;
+      const timeoutId = setTimeout(() => controller.abort(), REQUEST_TIMEOUT_MS);
+      const baseUrl = normalizeApiBase(readState().apiUrl);
+
+      try {
+        const res = await fetch(`${baseUrl}/fact`, {
+          method: "GET",
+          signal: controller.signal
+        });
+        if (!res.ok) throw new Error(`HTTP ${res.status}`);
+        const json = await res.json();
+
+        saveFactToCache(json);
+        applyJsonPayload(json, "", "", "", null);
+        setBanner(`График обновлён (${formatCacheTime(Date.now())})`, false);
+      } catch (err) {
+        const reason = err?.name === "AbortError" ? "таймаут ожидания" : (err?.message || "ошибка сети");
+        if (cached) {
+          applyJsonPayload(cached.json, "", "", "", cached.savedAt);
+          setBanner(
+            `Не удалось обновить (${reason}). Показан сохранённый график от ${formatCacheTime(cached.savedAt)}.`,
+            true
+          );
+        } else {
+          setBanner(`Не удалось получить данные (${reason}). Попробуйте ещё раз.`, true);
+        }
+      } finally {
+        clearTimeout(timeoutId);
+        if (activeController === controller) activeController = null;
+        btn.disabled = false;
+      }
+    }
+
     async function loadScheduleForAddress(city, street, house) {
-      const noteEl = document.getElementById("addrNote");
       const btn = document.getElementById("applyAddrBtn");
       if (!city || !street) {
-        noteEl.textContent = "-------";
+        setNote("Укажите населённый пункт и улицу.");
         return;
       }
 
@@ -1014,7 +1201,7 @@
       }
 
       btn.disabled = true;
-      noteEl.textContent = "-------";
+      setNote("");
 
       const controller = new AbortController();
       activeController = controller;
@@ -1032,6 +1219,7 @@
         const json = await res.json();
 
         saveScheduleToCache(city, street, house, json);
+        saveFactToCache(json);
         applyJsonPayload(json, city, street, house, null);
         setBanner(`График обновлён (${formatCacheTime(Date.now())})`, false);
       } catch (err) {
@@ -1043,7 +1231,6 @@
             true
           );
         } else {
-          noteEl.textContent = "-------";
           setBanner(`Не удалось получить данные (${reason}). Попробуйте ещё раз.`, true);
         }
       } finally {
@@ -1054,6 +1241,15 @@
     }
 
     document.getElementById("applyAddrBtn").onclick = () => {
+      const st = readState();
+      if (st.selectionMode === "queue") {
+        const chosen = document.getElementById("gpvSelect").value || "GPV4.1";
+        writeState({ selectionMode: "queue", manualQueue: chosen });
+        syncHeaderAndFinder();
+        loadScheduleForQueue(chosen);
+        return;
+      }
+
       const city = document.getElementById("cityInput").value.trim();
       const street = document.getElementById("streetInput").value.trim();
       const house = document.getElementById("houseInput").value.trim();
@@ -1146,20 +1342,21 @@
       barsEl.innerHTML = "";
       intervalsBox.innerHTML = "";
 
-      const q = getActiveQueue(readState());
+      const st = readState();
+      const q = getActiveQueue(st);
       const factData = liveData?.fact?.data || {};
       const keys = Object.keys(factData).sort();
       if (!selectedTs || !factData[selectedTs]) selectedTs = String(liveData?.fact?.today || keys[0] || "");
 
       const dayHours = (q && factData?.[selectedTs]?.[q]) || {};
       const hasSchedule = hasDaySchedule(dayHours);
-      const house = liveData?.house_data || {};
+      const house = st.selectionMode === "queue" ? {} : (liveData?.house_data || {});
       const now = new Date();
       const isToday = selectedTs === String(liveData?.fact?.today || "");
       const curHour = now.getHours() + 1;
 
       if (!hasSchedule) {
-        document.getElementById("intervalsCount").textContent = "-------";
+        document.getElementById("intervalsCount").textContent = "—";
         document.getElementById("noLightHours").textContent = house.end_date ? `До ${house.end_date}` : "Без света: — ч.";
 
         if (house.sub_type) {
@@ -1213,7 +1410,7 @@
 
       const st = readState();
       const q = getActiveQueue(st);
-      const house = liveData?.house_data || {};
+      const house = st.selectionMode === "queue" ? {} : (liveData?.house_data || {});
       const factData = liveData?.fact?.data || {};
       const keys = Object.keys(factData).sort();
       const todayKey = String(liveData?.fact?.today || keys[0] || "");
@@ -1333,6 +1530,7 @@
     document.getElementById("cityInput").value = initSt.city || "";
     document.getElementById("streetInput").value = initSt.street || "";
     document.getElementById("houseInput").value = initSt.house || "";
+    document.getElementById("gpvSelect").value = initSt.manualQueue || "GPV4.1";
     if (initSt.finderOpen === false) {
       document.getElementById("finderCard").style.display = "none";
     }
@@ -1346,11 +1544,19 @@
     }
     loadDirectory(false);
 
-    if (initSt.city && initSt.street) {
+    if (initSt.selectionMode === "queue") {
+      loadScheduleForQueue(initSt.manualQueue || "GPV4.1");
+      setInterval(() => {
+        const s = readState();
+        if (s.selectionMode === "queue") loadScheduleForQueue(s.manualQueue || "GPV4.1");
+      }, 300000);
+    } else if (initSt.city && initSt.street) {
       loadScheduleForAddress(initSt.city, initSt.street, initSt.house);
       setInterval(() => {
         const s = readState();
-        if (s.city && s.street) loadScheduleForAddress(s.city, s.street, s.house);
+        if (s.selectionMode !== "queue" && s.city && s.street) {
+          loadScheduleForAddress(s.city, s.street, s.house);
+        }
       }, 300000);
     }
   </script>
