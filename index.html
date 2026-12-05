@@ -926,10 +926,7 @@
       const drop = document.getElementById(dropId);
       const clearBtn = document.getElementById(clearBtnId);
 
-      async function renderDrop() {
-        if (!Object.keys(liveDirectory).length && (inputId === "cityInput" || inputId === "streetInput")) {
-          await loadDirectory(false);
-        }
+      function renderDrop() {
         const q = input.value.trim().toLowerCase();
         const items = getOptionsFn().filter((item) => !q || item.toLowerCase().includes(q));
         if (!items.length) {
