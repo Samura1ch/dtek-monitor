@@ -417,45 +417,6 @@
     .interval-item.on .interval-badge { background: var(--green-soft); color: #34d399; }
     .interval-item.off .interval-badge { background: var(--red-soft); color: #fda4af; }
 
-    .section-title-row {
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      font-size: 12px;
-      letter-spacing: 0.6px;
-      color: var(--muted);
-      font-weight: 700;
-      margin: 4px 2px 10px;
-    }
-    .hour-list { display: flex; flex-direction: column; gap: 8px; }
-    .hour-row {
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      background: var(--card);
-      border: 1px solid var(--line);
-      border-radius: 16px;
-      padding: 13px 15px;
-    }
-    .hour-row.now { border-color: rgba(52, 211, 153, 0.55); }
-    .hour-left { display: flex; align-items: center; gap: 12px; }
-    .h-dot { width: 8px; height: 8px; border-radius: 50%; background: var(--green); }
-    .h-dot.off { background: var(--red); }
-    .h-dot.part { background: var(--amber); }
-    .h-range { font-size: 15px; font-weight: 700; }
-    .h-desc { font-size: 12px; color: var(--muted); margin-top: 2px; }
-    .h-badge {
-      font-size: 12px;
-      font-weight: 700;
-      padding: 6px 12px;
-      border-radius: 999px;
-      background: var(--green-soft);
-      color: #34d399;
-      white-space: nowrap;
-    }
-    .h-badge.off { background: var(--red-soft); color: #fda4af; }
-    .h-badge.part { background: var(--amber-soft); color: #fde047; }
-
     .modal-backdrop {
       display: none;
       position: fixed;
@@ -622,12 +583,6 @@
       </div>
       <div class="intervals-list" id="intervalsList"></div>
     </div>
-
-    <div class="section-title-row">
-      <span>ПОЧАСОВОЙ ГРАФИК</span>
-      <span id="selectedDateLabel">—</span>
-    </div>
-    <div class="hour-list" id="hourList"></div>
   </div>
 
   <div class="modal-backdrop" id="settingsModal" role="dialog" aria-modal="true" aria-labelledby="settingsTitle">
@@ -696,25 +651,6 @@
     });
 
     const STATE_KEY = "dtek_public_user_state_v2";
-
-    const DESC_MAP = {
-      yes: "Подача электроэнергии по графику",
-      no: "Стабилизационное отключение",
-      first: "Отключение в первую половину часа",
-      second: "Отключение во вторую половину часа",
-      maybe: "Возможное отключение",
-      mfirst: "Возможное отключение (0–30 мин)",
-      msecond: "Возможное отключение (30–60 мин)"
-    };
-    const BADGE_MAP = {
-      yes: "Свет есть",
-      no: "Света нет",
-      first: "Нет 1-е 30м",
-      second: "Нет 2-е 30м",
-      maybe: "Возможно",
-      mfirst: "Возм. 1-е 30м",
-      msecond: "Возм. 2-е 30м"
-    };
 
     let liveData = null;
     let knownHouses = [];
@@ -1206,10 +1142,8 @@
 
     function renderScaleAndHours() {
       const barsEl = document.getElementById("bars24");
-      const listEl = document.getElementById("hourList");
       const intervalsBox = document.getElementById("intervalsList");
       barsEl.innerHTML = "";
-      listEl.innerHTML = "";
       intervalsBox.innerHTML = "";
 
       const q = getActiveQueue(readState());
@@ -1220,15 +1154,9 @@
       const dayHours = (q && factData?.[selectedTs]?.[q]) || {};
       const hasSchedule = hasDaySchedule(dayHours);
       const house = liveData?.house_data || {};
-      const tz = liveData?.preset?.time_zone || {};
       const now = new Date();
       const isToday = selectedTs === String(liveData?.fact?.today || "");
       const curHour = now.getHours() + 1;
-
-      document.getElementById("selectedDateLabel").textContent =
-        selectedTs && /^\d+$/.test(selectedTs)
-          ? new Date(Number(selectedTs) * 1000).toLocaleDateString("uk-UA", { day: "2-digit", month: "2-digit", year: "numeric" })
-          : "—";
 
       if (!hasSchedule) {
         document.getElementById("intervalsCount").textContent = "-------";
@@ -1246,20 +1174,6 @@
           seg.className = "bar-seg" + (isToday && h === curHour ? " now" : "");
           barsEl.appendChild(seg);
         }
-
-        const emptyRow = document.createElement("div");
-        emptyRow.className = "hour-row";
-        emptyRow.innerHTML = `
-          <div class="hour-left">
-            <span class="h-dot ${house.sub_type ? "off" : "part"}"></span>
-            <div>
-              <div class="h-range">${house.sub_type || "-------"}</div>
-              <div class="h-desc">${house.start_date ? `Начало: ${house.start_date}` : "-------"}${house.end_date ? ` · Включение: ${house.end_date}` : ""}</div>
-            </div>
-          </div>
-          <span class="h-badge ${house.sub_type ? "off" : "part"}">${house.end_date ? `До ${house.end_date.split(" ")[0]}` : "—"}</span>
-        `;
-        listEl.appendChild(emptyRow);
         return;
       }
 
@@ -1286,21 +1200,6 @@
         const seg = document.createElement("div");
         seg.className = `bar-seg ${kind === "off" ? "off" : (kind === "part" ? "part" : "")}` + (isToday && h === curHour ? " now" : "");
         barsEl.appendChild(seg);
-
-        const rangeText = (tz[String(h)]?.[0] || `${String(h - 1).padStart(2, "0")}-${String(h).padStart(2, "0")}`).replace("-", " — ");
-        const row = document.createElement("div");
-        row.className = "hour-row" + (isToday && h === curHour ? " now" : "");
-        row.innerHTML = `
-          <div class="hour-left">
-            <span class="h-dot ${kind}"></span>
-            <div>
-              <div class="h-range">${rangeText}</div>
-              <div class="h-desc">${DESC_MAP[code] || code}</div>
-            </div>
-          </div>
-          <span class="h-badge ${kind}">${BADGE_MAP[code] || code}</span>
-        `;
-        listEl.appendChild(row);
       }
 
       const hoursOffStr = (offHalfHours / 2).toFixed(1).replace(/\.0$/, "");
