@@ -262,19 +262,17 @@
     /* Сохранённые адреса и очереди */
     .saved-bar {
       display: flex;
+      flex-wrap: wrap;
       align-items: center;
-      gap: 6px;
-      overflow-x: auto;
-      scrollbar-width: none;
+      gap: 7px;
       margin-bottom: 14px;
-      padding-bottom: 2px;
     }
-    .saved-bar::-webkit-scrollbar { display: none; }
     .saved-bar:empty { display: none; margin-bottom: 0; }
     .preset-pill {
       display: inline-flex;
       align-items: center;
       gap: 6px;
+      max-width: 100%;
       padding: 6px 10px 6px 12px;
       border-radius: 999px;
       background: var(--card);
@@ -282,7 +280,6 @@
       color: var(--muted);
       font-size: 12px;
       font-weight: 600;
-      white-space: nowrap;
       cursor: pointer;
       transition: border-color 0.18s ease, color 0.18s ease, background 0.18s ease;
     }
@@ -291,6 +288,12 @@
       background: var(--green-soft);
       border-color: var(--green-border);
       color: #34d399;
+    }
+    .preset-label {
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+      max-width: 210px;
     }
     .preset-del {
       background: transparent;
@@ -301,8 +304,22 @@
       padding: 0 2px;
       cursor: pointer;
       line-height: 1;
+      flex-shrink: 0;
     }
     .preset-del:hover { opacity: 1; }
+    .preset-more-btn {
+      display: inline-flex;
+      align-items: center;
+      padding: 6px 11px;
+      border-radius: 999px;
+      background: var(--card-2);
+      border: 1px dashed var(--line);
+      color: var(--muted);
+      font-size: 12px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+    .preset-more-btn:hover { color: var(--text); border-color: var(--green-border); }
 
     .status-banner {
       display: none;
@@ -727,6 +744,7 @@
     const DIRECTORY_CACHE_KEY = "dtek_directory_cache_v1";
     const PRESETS_CACHE_KEY = "dtek_saved_presets_v1";
     const DIRECTORY_CACHE_TTL_MS = 3600000; // 1 час
+    const PRESETS_COLLAPSED_LIMIT = 5;
 
     let deferredInstallPrompt = null;
     (function initPwa() {
@@ -776,6 +794,7 @@
     let selectedTs = null;
     let activeController = null;
     let liveDirectory = {};
+    let presetsExpanded = false;
 
     function normalizeApiBase(url) {
       return (url || DEFAULT_DTEK_API_URL).trim().replace(/\/+$/, "");
@@ -860,13 +879,20 @@
       const list = readPresets();
       const st = readState();
       bar.innerHTML = "";
+      if (!list.length) return;
 
-      list.forEach((p) => {
+      const needToggle = list.length > PRESETS_COLLAPSED_LIMIT;
+      const visibleList = needToggle && !presetsExpanded
+        ? list.slice(0, PRESETS_COLLAPSED_LIMIT)
+        : list;
+
+      visibleList.forEach((p) => {
         const pill = document.createElement("button");
         pill.type = "button";
         pill.className = "preset-pill" + (isPresetActive(p, st) ? " active" : "");
 
         const labelSpan = document.createElement("span");
+        labelSpan.className = "preset-label";
         labelSpan.textContent = presetLabel(p);
 
         const delBtn = document.createElement("button");
@@ -908,6 +934,20 @@
         pill.appendChild(delBtn);
         bar.appendChild(pill);
       });
+
+      if (needToggle) {
+        const toggleBtn = document.createElement("button");
+        toggleBtn.type = "button";
+        toggleBtn.className = "preset-more-btn";
+        toggleBtn.textContent = presetsExpanded
+          ? "Свернуть"
+          : `+${list.length - PRESETS_COLLAPSED_LIMIT}`;
+        toggleBtn.onclick = () => {
+          presetsExpanded = !presetsExpanded;
+          renderSavedPresets();
+        };
+        bar.appendChild(toggleBtn);
+      }
     }
 
     document.getElementById("savePresetBtn").onclick = () => {
@@ -930,7 +970,7 @@
       const id = presetId(item);
       const current = readPresets().filter((x) => presetId(x) !== id);
       current.unshift(item);
-      writePresets(current.slice(0, 10));
+      writePresets(current.slice(0, 12));
       renderSavedPresets();
       setBanner(`Сохранено: ${presetLabel(item)}`, false);
     };
