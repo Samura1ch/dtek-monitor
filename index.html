@@ -648,9 +648,11 @@
   </div>
 
   <script>
-    const DEFAULT_DTEK_API_URL = "https://dtek-proxy.onrender.com/";
+    const DEFAULT_DTEK_API_URL = "https://dtek-proxy.onrender.com";
     const REQUEST_TIMEOUT_MS = 65000;
     const SCHEDULE_CACHE_PREFIX = "dtek_schedule_cache_v1::";
+    const DIRECTORY_CACHE_KEY = "dtek_directory_cache_v1";
+    const DIRECTORY_CACHE_TTL_MS = 3600000; // 1 час
 
     let deferredInstallPrompt = null;
     (function initPwa() {
@@ -695,28 +697,6 @@
 
     const STATE_KEY = "dtek_public_user_state_v2";
 
-    const DTEK_DIRECTORY = {
-      "м. Дніпро": [
-        "просп. Дмитра Яворницького", "просп. Слобожанський", "просп. Богдана Хмельницького",
-        "просп. Науки", "вул. Робоча", "вул. Титова", "вул. Набережна Перемоги",
-        "ж/м Тополя-1", "ж/м Тополя-2", "ж/м Тополя-3", "ж/м Перемога-6", "ж/м Парус"
-      ],
-      "м. Кривий Ріг": [
-        "мікр. Сонячний", "мікр. Східний-1", "мікр. Східний-2", "мікр. Східний-3",
-        "мікр. 5-й Зарічний", "просп. Поштовий", "просп. Гагаріна", "просп. Миру",
-        "просп. Металургів", "вул. Володимира Великого", "вул. Едуарда Фукса", "вул. Січеславська"
-      ],
-      "м. Кам'янське": ["просп. Свободи", "просп. Тараса Шевченка", "просп. Перемоги", "бул. Будівельників"],
-      "м. Нікополь": ["просп. Трубників", "вул. Електрометалургів", "вул. Херсонська"],
-      "м. Павлоград": ["вул. Дніпровська", "вул. Соборна", "вул. Центральна"],
-      "м. Покров": ["вул. Центральна", "вул. Шатохіна", "вул. Героїв України"],
-      "м. Жовті Води": ["бул. Свободи", "вул. Козацької Слави"],
-      "м. Марганець": ["вул. Єдності", "вул. Київська"],
-      "м. Підгороднє": ["вул. Центральна", "вул. Шосейна"],
-      "м. Перещепине": ["вул. Шевченка"],
-      "м. П'ятихатки": ["вул. Садова"]
-    };
-
     const DESC_MAP = {
       yes: "Подача электроэнергии по графику",
       no: "Стабилизационное отключение",
@@ -740,6 +720,11 @@
     let knownHouses = [];
     let selectedTs = null;
     let activeController = null;
+    let liveDirectory = {}; // { [city]: [street, ...] }
+
+    function normalizeApiBase(url) {
+      return (url || DEFAULT_DTEK_API_URL).trim().replace(/\/+$/, "");
+    }
 
     function readState() {
       try {
@@ -817,13 +802,73 @@
       }
     }
 
+    function saveDirectoryToCache(streetsMap) {
+      try {
+        localStorage.setItem(
+          DIRECTORY_CACHE_KEY,
+          JSON.stringify({ savedAt: Date.now(), streets: streetsMap })
+        );
+      } catch (_) {}
+    }
+
+    function loadDirectoryFromCache(allowExpired = false) {
+      try {
+        const raw = localStorage.getItem(DIRECTORY_CACHE_KEY);
+        if (!raw) return null;
+        const parsed = JSON.parse(raw);
+        if (!parsed || !parsed.streets || typeof parsed.streets !== "object") return null;
+        const fresh = Date.now() - (parsed.savedAt || 0) < DIRECTORY_CACHE_TTL_MS;
+        if (!fresh && !allowExpired) return null;
+        return parsed.streets;
+      } catch (_) {
+        return null;
+      }
+    }
+
     function clearScheduleCache() {
       const keys = [];
       for (let i = 0; i < localStorage.length; i++) {
         const k = localStorage.key(i);
-        if (k && k.startsWith(SCHEDULE_CACHE_PREFIX)) keys.push(k);
+        if (k && (k.startsWith(SCHEDULE_CACHE_PREFIX) || k === DIRECTORY_CACHE_KEY)) {
+          keys.push(k);
+        }
       }
       keys.forEach((k) => localStorage.removeItem(k));
+      liveDirectory = {};
+    }
+
+    async function loadDirectory(forceRefresh = false) {
+      if (!forceRefresh) {
+        const cached = loadDirectoryFromCache(false);
+        if (cached) {
+          liveDirectory = cached;
+          return;
+        }
+      }
+
+      const baseUrl = normalizeApiBase(readState().apiUrl);
+      const controller = new AbortController();
+      const timeoutId = setTimeout(() => controller.abort(), REQUEST_TIMEOUT_MS);
+
+      try {
+        const res = await fetch(`${baseUrl}/directory`, {
+          method: "GET",
+          signal: controller.signal
+        });
+        if (!res.ok) throw new Error(`HTTP ${res.status}`);
+        const payload = await res.json();
+        if (payload && payload.streets && typeof payload.streets === "object") {
+          liveDirectory = payload.streets;
+          saveDirectoryToCache(payload.streets);
+        }
+      } catch (_) {
+        const fallback = loadDirectoryFromCache(true);
+        if (fallback) {
+          liveDirectory = fallback;
+        }
+      } finally {
+        clearTimeout(timeoutId);
+      }
     }
 
     function formatCacheTime(ts) {
@@ -881,7 +926,10 @@
       const drop = document.getElementById(dropId);
       const clearBtn = document.getElementById(clearBtnId);
 
-      function renderDrop() {
+      async function renderDrop() {
+        if (!Object.keys(liveDirectory).length && (inputId === "cityInput" || inputId === "streetInput")) {
+          await loadDirectory(false);
+        }
         const q = input.value.trim().toLowerCase();
         const items = getOptionsFn().filter((item) => !q || item.toLowerCase().includes(q));
         if (!items.length) {
@@ -889,7 +937,7 @@
           return;
         }
         drop.innerHTML = "";
-        items.slice(0, 30).forEach((item) => {
+        items.slice(0, 40).forEach((item) => {
           const div = document.createElement("div");
           div.className = "ac-item";
           div.innerHTML = highlightMatch(item, input.value);
@@ -914,7 +962,7 @@
       });
     }
 
-    setupAutocomplete("cityInput", "cityDrop", "clearCityBtn", () => Object.keys(DTEK_DIRECTORY), () => {
+    setupAutocomplete("cityInput", "cityDrop", "clearCityBtn", () => Object.keys(liveDirectory), () => {
       document.getElementById("streetInput").value = "";
       document.getElementById("houseInput").value = "";
       knownHouses = [];
@@ -922,7 +970,7 @@
 
     setupAutocomplete("streetInput", "streetDrop", "clearStreetBtn", () => {
       const city = document.getElementById("cityInput").value.trim();
-      return DTEK_DIRECTORY[city] || Object.values(DTEK_DIRECTORY).flat();
+      return liveDirectory[city] || Object.values(liveDirectory).flat();
     }, () => {
       document.getElementById("houseInput").value = "";
       knownHouses = [];
@@ -961,15 +1009,16 @@
     settingsModal.onclick = (e) => {
       if (e.target === settingsModal) settingsModal.classList.remove("open");
     };
-    document.getElementById("saveSettingsBtn").onclick = () => {
-      const nextUrl = document.getElementById("apiUrlInput").value.trim() || DEFAULT_DTEK_API_URL;
+    document.getElementById("saveSettingsBtn").onclick = async () => {
+      const nextUrl = normalizeApiBase(document.getElementById("apiUrlInput").value);
       writeState({ apiUrl: nextUrl });
       settingsModal.classList.remove("open");
       setBanner("Настройки сохранены.");
+      await loadDirectory(true);
     };
     document.getElementById("clearCacheBtn").onclick = () => {
       clearScheduleCache();
-      setBanner("Локальный кэш графиков очищен.");
+      setBanner("Локальный кэш очищен.");
     };
 
     function applyJsonPayload(json, city, street, house, fromCacheAt = null) {
@@ -1037,7 +1086,7 @@
       const controller = new AbortController();
       activeController = controller;
       const timeoutId = setTimeout(() => controller.abort(), REQUEST_TIMEOUT_MS);
-      const apiUrl = readState().apiUrl || DEFAULT_DTEK_API_URL;
+      const apiUrl = normalizeApiBase(readState().apiUrl);
 
       try {
         const res = await fetch(apiUrl, {
@@ -1394,6 +1443,12 @@
     syncHeaderAndFinder();
     renderAll();
     setInterval(tick, 1000);
+
+    const cachedDir = loadDirectoryFromCache(true);
+    if (cachedDir) {
+      liveDirectory = cachedDir;
+    }
+    loadDirectory(false);
 
     if (initSt.city && initSt.street) {
       loadScheduleForAddress(initSt.city, initSt.street, initSt.house);
